@@ -477,6 +477,14 @@ if lale.operators.sklearn_version >= version.Version("1.8"):
         lale.operators.PlannedIndividualOp,
         LogisticRegressionCV.customize_schema(
             multi_class=None,
+            dual={
+                "description": "Dual or primal formulation. Dual formulation is only implemented for l2 penalty with the liblinear solver. Prefer dual=False when n_samples > n_features. Only dual=False is searched, since the 'liblinear' solver is not searched (it does not support multiclass problems since 1.8).",
+                "anyOf": [
+                    {"enum": [False]},
+                    {"enum": [True], "forOptimizer": False},
+                ],
+                "default": False,
+            },
             relevantToOptimizer=_relevant_to_optimizer(
                 LogisticRegressionCV, remove=["penalty", "multi_class"]
             ),

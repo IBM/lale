@@ -638,6 +638,14 @@ if lale.operators.sklearn_version >= version.Version("1.8"):
         lale.operators.PlannedIndividualOp,
         LogisticRegression.customize_schema(
             multi_class=None,
+            dual={
+                "description": "Dual or primal formulation. Dual formulation is only implemented for l2 penalty with the liblinear solver. Prefer dual=False when n_samples > n_features. Only dual=False is searched, since the 'liblinear' solver is not searched (it does not support multiclass problems since 1.8).",
+                "anyOf": [
+                    {"enum": [False]},
+                    {"enum": [True], "forOptimizer": False},
+                ],
+                "default": False,
+            },
             penalty=Enum(
                 values=["l1", "l2", "elasticnet", "deprecated", None],
                 desc="Deprecated since 1.8 (removed in 1.10), use `l1_ratio` instead: `l1_ratio=0` for 'l2', `l1_ratio=1` for 'l1', and any float between 0 and 1 for 'elasticnet'. Leave at 'deprecated' to use `l1_ratio`.",
@@ -700,7 +708,7 @@ if version.Version("1.8") <= lale.operators.sklearn_version < version.Version("1
         LogisticRegression.customize_schema(
             constraint=[
                 {
-                    "description": "The newton-cg, newton-cholesky, sag, and lbfgs solvers support only an l2 penalty (l1_ratio=0) or no penalty.",
+                    "description": "The newton-cg, newton-cholesky, sag, and lbfgs solvers support only l2 or no penalties (l2 corresponds to l1_ratio=0).",
                     "anyOf": [
                         {
                             "type": "object",
