@@ -480,22 +480,51 @@ if lale.operators.sklearn_version >= version.Version("1.7"):
         set_as_available=True,
     )
 
+if lale.operators.sklearn_version >= version.Version("1.8"):
+    # eta0 must now be strictly positive (the default changed from 0 to 0.01),
+    # and the passive-aggressive learning rates 'pa1' and 'pa2' became public.
+    SGDClassifier = SGDClassifier.customize_schema(
+        learning_rate={
+            "enum": ["optimal", "constant", "invscaling", "adaptive", "pa1", "pa2"],
+            "default": "optimal",
+            "description": "The learning rate schedule: 'pa1' and 'pa2' are the passive-aggressive algorithms 1 and 2, only supported with loss='hinge'; for them eta0 is the aggressiveness parameter C.",
+        },
+        eta0={
+            "type": "number",
+            "minimum": 0.0,
+            "exclusiveMinimum": True,
+            "minimumForOptimizer": 0.01,
+            "maximumForOptimizer": 1.0,
+            "distribution": "loguniform",
+            "default": 0.01,
+            "description": "The initial learning rate for the 'constant', 'invscaling' or 'adaptive' schedules, and the aggressiveness parameter for 'pa1' and 'pa2'. Must be strictly positive (the default changed from 0 to 0.01 in 1.8).",
+        },
+        constraint={
+            "description": "The passive-aggressive learning rates 'pa1' and 'pa2' only work with loss='hinge'.",
+            "anyOf": [
+                {
+                    "type": "object",
+                    "properties": {"learning_rate": {"not": {"enum": ["pa1", "pa2"]}}},
+                },
+                {
+                    "type": "object",
+                    "properties": {"loss": {"enum": ["hinge"]}},
+                },
+            ],
+        },
+        set_as_available=True,
+    )
+
 if lale.operators.sklearn_version >= version.Version("1.10"):
     SGDClassifier = SGDClassifier.customize_schema(
         power_t={
-            "anyOf": [
-                {
-                    "type": "number",
-                    "minimum": 0,
-                    "minimumForOptimizer": 1e-9,
-                    "maximumForOptimizer": 1.0,
-                    "distribution": "loguniform",
-                    "default": 0.15,
-                    "description": "The Elastic Net mixing parameter, with 0 <= l1_ratio <= 1.",
-                },
-                {"enum": [None]},
-            ],
+            "type": "number",
+            "minimum": 0.0,
+            "minimumForOptimizer": 1e-5,
+            "maximumForOptimizer": 1.0,
+            "distribution": "uniform",
             "default": 0.5,
+            "description": "The exponent for inverse scaling learning rate. Negative values were deprecated in 1.8 and are an error since 1.10.",
         },
         set_as_available=True,
     )

@@ -209,9 +209,6 @@ from .normalizer import Normalizer as Normalizer
 from .nystroem import Nystroem as Nystroem
 from .one_hot_encoder import OneHotEncoder as OneHotEncoder
 from .ordinal_encoder import OrdinalEncoder as OrdinalEncoder
-from .passive_aggressive_classifier import (
-    PassiveAggressiveClassifier as PassiveAggressiveClassifier,
-)
 from .pca import PCA as PCA
 from .perceptron import Perceptron as Perceptron
 from .pipeline import Pipeline as Pipeline
@@ -237,6 +234,12 @@ from .target_encoder import TargetEncoder as TargetEncoder
 from .tfidf_vectorizer import TfidfVectorizer as TfidfVectorizer
 from .variance_threshold import VarianceThreshold as VarianceThreshold
 from .voting_classifier import VotingClassifier as VotingClassifier
+
+if sklearn_version < version.Version("1.10"):
+    # deprecated in 1.8 (use SGDClassifier with learning_rate="pa1" or "pa2"), removed in 1.10
+    from .passive_aggressive_classifier import (
+        PassiveAggressiveClassifier as PassiveAggressiveClassifier,
+    )
 
 if sklearn_version >= version.Version("0.21"):
     from .stacking_classifier import StackingClassifier as StackingClassifier

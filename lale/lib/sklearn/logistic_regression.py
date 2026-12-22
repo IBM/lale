@@ -638,15 +638,6 @@ if lale.operators.sklearn_version >= version.Version("1.8"):
         lale.operators.PlannedIndividualOp,
         LogisticRegression.customize_schema(
             multi_class=None,
-            # `dual` and `intercept_scaling` only matter for the 'liblinear' solver,
-            # which cannot handle multiclass problems anymore
-            relevantToOptimizer=[
-                k
-                for k in LogisticRegression._schemas["properties"]["hyperparams"][
-                    "allOf"
-                ][0]["relevantToOptimizer"]
-                if k not in ("multi_class", "dual", "intercept_scaling")
-            ],
             penalty=Enum(
                 values=["l1", "l2", "elasticnet", "deprecated", None],
                 desc="Deprecated since 1.8 (removed in 1.10), use `l1_ratio` instead: `l1_ratio=0` for 'l2', `l1_ratio=1` for 'l1', and any float between 0 and 1 for 'elasticnet'. Leave at 'deprecated' to use `l1_ratio`.",

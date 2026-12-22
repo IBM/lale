@@ -478,8 +478,7 @@ if lale.operators.sklearn_version >= version.Version("1.8"):
         LogisticRegressionCV.customize_schema(
             multi_class=None,
             relevantToOptimizer=_relevant_to_optimizer(
-                LogisticRegressionCV,
-                remove=["penalty", "multi_class", "dual", "intercept_scaling"],
+                LogisticRegressionCV, remove=["penalty", "multi_class"]
             ),
             penalty=Enum(
                 values=["l1", "l2", "elasticnet", "deprecated"],

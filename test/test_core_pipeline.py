@@ -39,12 +39,17 @@ from lale.lib.sklearn import (
     LogisticRegression,
     Nystroem,
     OneHotEncoder,
-    PassiveAggressiveClassifier,
     SelectKBest,
     SGDClassifier,
     StandardScaler,
 )
 from lale.lib.xgboost import XGBClassifier
+
+try:
+    from lale.lib.sklearn import PassiveAggressiveClassifier
+except ImportError:
+    # removed in scikit-learn 1.10; any other classifier works for these tests
+    from lale.lib.sklearn import Perceptron as PassiveAggressiveClassifier
 from lale.operators import (
     TrainableIndividualOp,
     TrainablePipeline,

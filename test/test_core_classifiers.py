@@ -20,6 +20,7 @@ import jsonschema
 from sklearn.datasets import load_iris
 
 import lale.lib.lale
+import lale.lib.sklearn
 import lale.type_checking
 from lale.helpers import with_fixed_estimator_name
 from lale.lib.lale import NoOp
@@ -32,7 +33,6 @@ from lale.lib.sklearn import (
     LogisticRegression,
     MLPClassifier,
     Nystroem,
-    PassiveAggressiveClassifier,
     RidgeClassifier,
     SGDClassifier,
     SimpleImputer,
@@ -151,7 +151,6 @@ classifiers = [
     "lale.lib.sklearn.MLPClassifier",
     "lale.lib.sklearn.SVC",
     "lale.lib.sklearn.Perceptron",
-    "lale.lib.sklearn.PassiveAggressiveClassifier",
     "lale.lib.sklearn.MultinomialNB",
     "lale.lib.sklearn.AdaBoostClassifier",
     "lale.lib.sklearn.SGDClassifier",
@@ -159,6 +158,9 @@ classifiers = [
     "lale.lib.sklearn.IsolationForest",
     "lale.lib.sklearn.KMeans",
 ]
+if hasattr(lale.lib.sklearn, "PassiveAggressiveClassifier"):
+    # removed in scikit-learn 1.10
+    classifiers.append("lale.lib.sklearn.PassiveAggressiveClassifier")
 for clf_to_test in classifiers:
     setattr(
         TestClassification,
@@ -482,8 +484,14 @@ class TestSpuriousSideConstraintsClassification(unittest.TestCase):
         reg = MLPClassifier(learning_rate="invscaling", power_t=0.4, solver="lbfgs")
         reg.fit(self.X_train, self.y_train)
 
+    @unittest.skipUnless(
+        hasattr(lale.lib.sklearn, "PassiveAggressiveClassifier"),
+        "PassiveAggressiveClassifier was removed in scikit-learn 1.10",
+    )
     def test_passive_aggressive_classifier(self):
-        reg = PassiveAggressiveClassifier(validation_fraction=0.4, early_stopping=False)
+        reg = lale.lib.sklearn.PassiveAggressiveClassifier(
+            validation_fraction=0.4, early_stopping=False
+        )
         reg.fit(self.X_train, self.y_train)
 
     def test_svc(self):

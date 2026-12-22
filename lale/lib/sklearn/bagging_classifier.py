@@ -381,4 +381,35 @@ if lale.operators.sklearn_version >= version.Version("1.4"):
         base_estimator=None, set_as_available=True
     )
 
+if lale.operators.sklearn_version >= version.Version("1.8"):
+    # sample_weight is now used to draw the samples, and max_samples=None
+    # (the new default) draws X.shape[0] samples
+    BaggingClassifier = BaggingClassifier.customize_schema(
+        max_samples={
+            "description": "The number of samples to draw from X to train each base estimator.",
+            "anyOf": [
+                {
+                    "description": "Draw X.shape[0] samples, irrespective of sample_weight.",
+                    "enum": [None],
+                },
+                {
+                    "description": "Draw max_samples samples.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "laleMaximum": "X/maxItems",  # number of rows
+                    "forOptimizer": False,
+                },
+                {
+                    "description": "Draw max_samples * X.shape[0] samples (or, if sample_weight is given, max_samples * sample_weight.sum() samples).",
+                    "type": "number",
+                    "minimum": 0.0,
+                    "exclusiveMinimum": True,
+                    "maximum": 1.0,
+                },
+            ],
+            "default": None,
+        },
+        set_as_available=True,
+    )
+
 lale.docstrings.set_docstrings(BaggingClassifier)
