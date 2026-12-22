@@ -216,7 +216,9 @@ To lessen the effect of regularization on synthetic feature weight
                     "type": "number",
                     "distribution": "uniform",
                     "minimum": 0.0,
-                    "maximum": 1.0,
+                    "exclusiveMinimum": True,
+                    "minimumForOptimizer": 0.0,
+                    "maximumForOptimizer": 1.0,
                     "default": 1.0,
                 },
                 "class_weight": {
@@ -383,7 +385,6 @@ not.""",
                         "l1_ratio": {
                             "type": "number",
                             "minimum": 0.0,
-                            "exclusiveMinimum": True,
                             "maximum": 1.0,
                         }
                     },
@@ -618,62 +619,347 @@ if lale.operators.sklearn_version >= version.Version("1.6"):
             break
 
 
+def _drop_constraints(op, description_prefixes):
+    """Remove (in place) the cross-argument constraints whose description starts
+    with one of the given prefixes."""
+    all_of = op._schemas["properties"]["hyperparams"]["allOf"]
+    all_of[1:] = [
+        c
+        for c in all_of[1:]
+        if not any(c.get("description", "").startswith(p) for p in description_prefixes)
+    ]
+
+
 if lale.operators.sklearn_version >= version.Version("1.8"):
+    # https://scikit-learn.org/1.8/modules/generated/sklearn.linear_model.LogisticRegression.html
+    # `multi_class` was removed, `penalty` and `n_jobs` were deprecated in favor of
+    # `l1_ratio`, which now has a default of 0.0 (pure L2 penalty).
     LogisticRegression = typing.cast(
         lale.operators.PlannedIndividualOp,
         LogisticRegression.customize_schema(
             multi_class=None,
-            set_as_available=True,
-        ),
-    )
-
-if lale.operators.sklearn_version >= version.Version("1.8"):
-    LogisticRegression = typing.cast(
-        lale.operators.PlannedIndividualOp,
-        LogisticRegression.customize_schema(
+            # `dual` and `intercept_scaling` only matter for the 'liblinear' solver,
+            # which cannot handle multiclass problems anymore
+            relevantToOptimizer=[
+                k
+                for k in LogisticRegression._schemas["properties"]["hyperparams"][
+                    "allOf"
+                ][0]["relevantToOptimizer"]
+                if k not in ("multi_class", "dual", "intercept_scaling")
+            ],
             penalty=Enum(
                 values=["l1", "l2", "elasticnet", "deprecated", None],
-                desc="Norm used in the penalization.",
+                desc="Deprecated since 1.8 (removed in 1.10), use `l1_ratio` instead: `l1_ratio=0` for 'l2', `l1_ratio=1` for 'l1', and any float between 0 and 1 for 'elasticnet'. Leave at 'deprecated' to use `l1_ratio`.",
                 default="deprecated",
             ),
-            set_as_available=True,
-        ),
-    )
-
-if lale.operators.sklearn_version >= version.Version("1.10"):
-    LogisticRegression = typing.cast(
-        lale.operators.PlannedIndividualOp,
-        LogisticRegression.customize_schema(
-            penalty=None,
-            set_as_available=True,
-        ),
-    )
-
-if lale.operators.sklearn_version >= version.Version("1.8"):
-    # old: https://scikit-learn.org/0.21/modules/generated/sklearn.linear_model.LogisticRegression.html
-    # new: https://scikit-learn.org/0.23/modules/generated/sklearn.linear_model.LogisticRegression.html
-    LogisticRegression = typing.cast(
-        lale.operators.PlannedIndividualOp,
-        LogisticRegression.customize_schema(
             l1_ratio=AnyOf(
                 types=[Float(minimum=0.0, maximum=1.0), Null()],
-                desc="The Elastic-Net mixing parameter.",
+                desc="The Elastic-Net mixing parameter. `l1_ratio=1` gives a pure L1 penalty, `l1_ratio=0` a pure L2 penalty, and values in between an elastic-net penalty. None is deprecated since 1.8 and equivalent to 0.0.",
                 default=0.0,
             ),
+            solver={
+                "description": """Algorithm to use in the optimization problem. Default is 'lbfgs'.
+- 'lbfgs', 'newton-cg', 'newton-cholesky' and 'sag' only support a pure L2 penalty (l1_ratio=0).
+- 'liblinear' supports l1_ratio=0 or l1_ratio=1, but only handles binary classification.
+- 'saga' supports any l1_ratio in [0, 1].
+- 'newton-cholesky' is a good choice for n_samples >> n_features * n_classes, especially with one-hot encoded categorical features with rare categories. Be aware that the memory usage of this solver has a quadratic dependency on n_features * n_classes because it explicitly computes the full Hessian matrix.
+- 'sag' and 'saga' are faster for large datasets; their fast convergence is only guaranteed on features with approximately the same scale.""",
+                "anyOf": [
+                    {"enum": ["lbfgs", "newton-cg", "newton-cholesky", "sag", "saga"]},
+                    # liblinear does not support multiclass classification since 1.8
+                    {"enum": ["liblinear"], "forOptimizer": False},
+                ],
+                "default": "lbfgs",
+            },
+            n_jobs={
+                "description": "Does not have any effect. Deprecated since 1.8 (removed in 1.10).",
+                "anyOf": [
+                    {"enum": [None]},
+                    {"type": "integer"},
+                ],
+                "default": None,
+            },
+            set_as_available=True,
+        ),
+    )
+    # The old constraints are expressed in terms of `multi_class` and `penalty`
+    _drop_constraints(
+        LogisticRegression,
+        [
+            "The newton-cg, sag, and lbfgs solvers support only l2",
+            "The dual formulation is only implemented",
+            "The multi_class multinomial option",
+            "When penalty is elasticnet, l1_ratio must be",
+            "Only 'saga' solver supports elasticnet penalty",
+        ],
+    )
+
+if version.Version("1.8") <= lale.operators.sklearn_version < version.Version("1.10"):
+    # An explicit `penalty` takes precedence; otherwise the penalty is
+    # implied by `l1_ratio` (0: l2, 1: l1, in between: elasticnet).
+    _l2_penalty = {"properties": {"penalty": {"enum": ["l2"]}}}
+    _implied_l2_penalty = {
+        "properties": {
+            "penalty": {"enum": ["deprecated"]},
+            "l1_ratio": {"enum": [0.0, None]},
+        }
+    }
+    LogisticRegression = typing.cast(
+        lale.operators.PlannedIndividualOp,
+        LogisticRegression.customize_schema(
+            constraint=[
+                {
+                    "description": "The newton-cg, newton-cholesky, sag, and lbfgs solvers support only an l2 penalty (l1_ratio=0) or no penalty.",
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "properties": {
+                                "solver": {
+                                    "not": {
+                                        "enum": [
+                                            "newton-cg",
+                                            "newton-cholesky",
+                                            "sag",
+                                            "lbfgs",
+                                        ]
+                                    }
+                                }
+                            },
+                        },
+                        {
+                            "type": "object",
+                            "properties": {"penalty": {"enum": ["l2", None]}},
+                        },
+                        {"type": "object", **_implied_l2_penalty},
+                    ],
+                },
+                {
+                    "description": "The dual formulation is only implemented for l2 penalty with the liblinear solver.",
+                    "forOptimizer": False,
+                    "anyOf": [
+                        {"type": "object", "properties": {"dual": {"enum": [False]}}},
+                        {
+                            "type": "object",
+                            "properties": {
+                                "solver": {"enum": ["liblinear"]},
+                                **_l2_penalty["properties"],
+                            },
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "solver": {"enum": ["liblinear"]},
+                                **_implied_l2_penalty["properties"],
+                            },
+                        },
+                    ],
+                },
+                {
+                    "description": "When penalty is elasticnet, l1_ratio must be specified and between 0 and 1.",
+                    "forOptimizer": False,
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "properties": {
+                                "penalty": {"not": {"enum": ["elasticnet"]}}
+                            },
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "l1_ratio": {
+                                    "type": "number",
+                                    "minimum": 0.0,
+                                    "maximum": 1.0,
+                                }
+                            },
+                        },
+                    ],
+                },
+                {
+                    "description": "Only 'saga' solver supports elasticnet penalty (including 0 < l1_ratio < 1 when penalty is not specified).",
+                    "forOptimizer": False,
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "properties": {"solver": {"enum": ["saga"]}},
+                        },
+                        {
+                            "type": "object",
+                            "properties": {"penalty": {"enum": ["l1", "l2", None]}},
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "penalty": {"enum": ["deprecated"]},
+                                "l1_ratio": {"enum": [0.0, 1.0, None]},
+                            },
+                        },
+                    ],
+                },
+            ],
             set_as_available=True,
         ),
     )
 
 if lale.operators.sklearn_version >= version.Version("1.10"):
+    # https://scikit-learn.org/1.10/modules/generated/sklearn.linear_model.LogisticRegression.html
+    # `penalty` and `n_jobs` were removed, `alpha` replaces `C`, and the
+    # `dual`, `intercept_scaling` parameters and the 'liblinear' solver are deprecated.
+    _hp_schema = LogisticRegression._schemas["properties"]["hyperparams"]["allOf"][0]
+    _deprecated = {"enum": ["deprecated"]}
     LogisticRegression = typing.cast(
         lale.operators.PlannedIndividualOp,
         LogisticRegression.customize_schema(
+            relevantToOptimizer=[
+                k
+                for k in _hp_schema["relevantToOptimizer"]
+                if k not in ("dual", "intercept_scaling")
+            ],
+            penalty=None,
+            n_jobs=None,
+            alpha={
+                "description": "Regularization strength that multiplies the penalty term. `alpha=0` is equivalent to unpenalized logistic regression. The new `alpha` is equivalent to `C=1/alpha`. Only one of `alpha` and the deprecated `C` may be set.",
+                "type": "number",
+                "minimum": 0.0,
+                "default": 1.0,
+            },
+            C={
+                "description": "Inverse regularization strength; deprecated since 1.10 (removed in 1.14), use `alpha` instead.",
+                "anyOf": [_hp_schema["properties"]["C"], _deprecated],
+                "default": "deprecated",
+            },
             l1_ratio=Float(
                 minimum=0.0,
                 maximum=1.0,
-                desc="The Elastic-Net mixing parameter.",
+                desc="The Elastic-Net mixing parameter. `l1_ratio=1` gives a pure L1 penalty, `l1_ratio=0` a pure L2 penalty, and values in between an elastic-net penalty.",
                 default=0.0,
             ),
+            dual={
+                "description": "Deprecated since 1.10 (removed in 1.12). Dual formulation is only implemented for l2 penalty with the liblinear solver.",
+                "anyOf": [{"type": "boolean"}, _deprecated],
+                "default": "deprecated",
+            },
+            intercept_scaling={
+                "description": "Deprecated since 1.10 (removed in 1.12). "
+                + _hp_schema["properties"]["intercept_scaling"]["description"],
+                "anyOf": [_hp_schema["properties"]["intercept_scaling"], _deprecated],
+                "default": "deprecated",
+            },
+            solver={
+                "description": """Algorithm to use in the optimization problem.
+- 'auto' selects a good default solver: 'lbfgs' for l1_ratio == 0, 'newton-cd-gram' for l1_ratio > 0 and n_samples >= n_features, and 'newton-cd' for l1_ratio > 0 and n_features > n_samples.
+- 'lbfgs', 'newton-cg', 'newton-cholesky' and 'sag' only support a pure L2 penalty (l1_ratio=0).
+- 'newton-cd', 'newton-cd-gram' and 'saga' support any l1_ratio in [0, 1].
+- 'liblinear' (deprecated since 1.10, removed in 1.12) supports l1_ratio=0 or l1_ratio=1, but only handles binary classification.
+- 'sag' and 'saga' fast convergence is only guaranteed on features with approximately the same scale.""",
+                "anyOf": [
+                    {
+                        "enum": [
+                            "auto",
+                            "lbfgs",
+                            "newton-cd",
+                            "newton-cd-gram",
+                            "newton-cg",
+                            "newton-cholesky",
+                            "sag",
+                            "saga",
+                        ]
+                    },
+                    # liblinear does not support multiclass classification
+                    {"enum": ["liblinear"], "forOptimizer": False},
+                ],
+                "default": "auto",
+            },
+            set_as_available=True,
+        ),
+    )
+    del _hp_schema, _deprecated
+    # The old constraints are expressed in terms of `penalty`, which no longer exists
+    _drop_constraints(
+        LogisticRegression,
+        [
+            "The newton-cg, newton-cholesky, sag, and lbfgs solvers support only",
+            "The dual formulation is only implemented",
+            "penalty='none' is not supported",
+            "When penalty is elasticnet",
+            "Only 'saga' solver supports elasticnet",
+        ],
+    )
+    LogisticRegression = typing.cast(
+        lale.operators.PlannedIndividualOp,
+        LogisticRegression.customize_schema(
+            constraint=[
+                {
+                    "description": "Solvers other than liblinear, newton-cd, newton-cd-gram, saga (and auto) support only a pure L2 penalty (l1_ratio=0).",
+                    "anyOf": [
+                        {"type": "object", "properties": {"l1_ratio": {"enum": [0.0]}}},
+                        {
+                            "type": "object",
+                            "properties": {
+                                "solver": {
+                                    "enum": [
+                                        "auto",
+                                        "liblinear",
+                                        "newton-cd",
+                                        "newton-cd-gram",
+                                        "saga",
+                                    ]
+                                }
+                            },
+                        },
+                    ],
+                },
+                {
+                    "description": "An elastic-net penalty (0 < l1_ratio < 1) is only supported by the auto, newton-cd, newton-cd-gram, and saga solvers.",
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "properties": {"l1_ratio": {"enum": [0.0, 1.0]}},
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "solver": {
+                                    "enum": [
+                                        "auto",
+                                        "newton-cd",
+                                        "newton-cd-gram",
+                                        "saga",
+                                    ]
+                                }
+                            },
+                        },
+                    ],
+                },
+                {
+                    "description": "Only one of alpha and the deprecated C may be set.",
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "properties": {"C": {"enum": ["deprecated"]}},
+                        },
+                        {"type": "object", "properties": {"alpha": {"enum": [1.0]}}},
+                    ],
+                },
+                {
+                    "description": "The dual formulation is only implemented for l2 penalty (l1_ratio=0) with the liblinear solver.",
+                    "forOptimizer": False,
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "properties": {"dual": {"enum": [False, "deprecated"]}},
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "solver": {"enum": ["liblinear"]},
+                                "l1_ratio": {"enum": [0.0]},
+                            },
+                        },
+                    ],
+                },
+            ],
             set_as_available=True,
         ),
     )

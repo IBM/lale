@@ -7,7 +7,7 @@ from sklearn.linear_model import LogisticRegressionCV as Op
 import lale.operators
 from lale.docstrings import set_docstrings
 from lale.operators import make_operator
-from lale.schemas import AnyOf, Array, Enum, Float, Null
+from lale.schemas import Enum
 
 
 class _LogisticRegressionCVImpl:
@@ -312,117 +312,396 @@ _combined_schemas = {
 }
 LogisticRegressionCV = make_operator(_LogisticRegressionCVImpl, _combined_schemas)
 
-if lale.operators.sklearn_version >= version.Version("1.5"):
+
+# Building blocks for the constraints below.  `l1_ratios` is None (or the
+# string "warn", sklearn's default in 1.8/1.9) when unset.
+_no_ratios = {"enum": [None, "warn"]}
+_zero_ratios = {"type": "array", "items": {"enum": [0.0]}}
+_one_ratios = {"type": "array", "items": {"enum": [1.0]}}
+_zero_or_one_ratios = {"type": "array", "items": {"enum": [0.0, 1.0]}}
+_ratios_array = {
+    "type": "array",
+    "minItems": 1,
+    "items": {"type": "number", "minimum": 0.0, "maximum": 1.0},
+}
+_l2_only_solvers = ["newton-cg", "newton-cholesky", "sag", "lbfgs"]
+
+
+def _obj(**properties):
+    return {"type": "object", "properties": properties}
+
+
+def _drop_placeholder_constraints(op):
+    allofs = op._schemas["properties"]["hyperparams"]["allOf"]
+    allofs[1:] = [c for c in allofs[1:] if "XXX TODO XXX" not in c]
+
+
+def _relevant_to_optimizer(op, remove=(), add=()):
+    hp = op._schemas["properties"]["hyperparams"]["allOf"][0]
+    return [k for k in hp["relevantToOptimizer"] if k not in remove] + list(add)
+
+
+_solver_desc = """Algorithm to use in the optimization problem.
+- 'lbfgs', 'newton-cg', 'newton-cholesky' and 'sag' only support an l2 penalty.
+- 'liblinear' supports l1 and l2 penalties, but only handles binary classification.
+- 'saga' supports all penalties, including elasticnet."""
+
+# Fixes to the (old) auto-generated schema, which apply to all versions
+LogisticRegressionCV = typing.cast(
+    lale.operators.PlannedIndividualOp,
+    LogisticRegressionCV.customize_schema(
+        Cs={
+            "description": "Each of the values in Cs describes the inverse of regularization strength. If Cs is an int, a grid of Cs values is chosen in a logarithmic scale between 1e-4 and 1e4.",
+            "anyOf": [
+                {
+                    "type": "integer",
+                    "minimum": 1,
+                    "minimumForOptimizer": 10,
+                    "maximumForOptimizer": 11,
+                    "distribution": "uniform",
+                    "default": 10,
+                },
+                {
+                    "type": "array",
+                    "items": {"type": "number", "exclusiveMinimum": True, "minimum": 0},
+                    "forOptimizer": False,
+                },
+            ],
+            "default": 10,
+        },
+        penalty={
+            "description": "Used to specify the norm used in the penalization",
+            "enum": ["l1", "l2", "elasticnet"],
+            "default": "l2",
+        },
+        scoring={
+            "anyOf": [
+                {"laleType": "callable", "forOptimizer": False},
+                {"type": "string", "forOptimizer": False},
+                {"enum": ["accuracy", None]},
+            ],
+            "default": None,
+            "description": "A string (see model evaluation documentation) or a scorer callable object / function with signature ``scorer(estimator, X, y)``. None means accuracy.",
+        },
+        class_weight={
+            "description": "Weights associated with classes in the form ``{class_label: weight}``. If not given, all classes are supposed to have weight one. The 'balanced' mode uses the values of y to automatically adjust weights inversely proportional to class frequencies.",
+            "anyOf": [
+                {"enum": ["balanced", None]},
+                {"type": "object", "forOptimizer": False},
+            ],
+            "default": None,
+        },
+        n_jobs={
+            "anyOf": [{"type": "integer"}, {"enum": [None]}],
+            "default": None,
+            "description": "Number of CPU cores used during the cross-validation loop. None means 1 unless in a joblib.parallel_backend context. -1 means using all processors.",
+        },
+        l1_ratios={
+            "description": "Floats between 0 and 1 passed as Elastic-Net mixing parameter (scaling between L1 and L2 penalties). All the values of the given array are tested by cross-validation and the one giving the best prediction score is used. Only used if penalty='elasticnet'.",
+            "anyOf": [
+                {
+                    "type": "array",
+                    "items": {"type": "number", "minimum": 0.0, "maximum": 1.0},
+                },
+                {"enum": [None]},
+            ],
+            "default": None,
+        },
+        set_as_available=True,
+    ),
+)
+_drop_placeholder_constraints(LogisticRegressionCV)
+
+if lale.operators.sklearn_version >= version.Version("1.2"):
     LogisticRegressionCV = typing.cast(
         lale.operators.PlannedIndividualOp,
         LogisticRegressionCV.customize_schema(
-            multi_class={
+            solver={
+                "description": _solver_desc,
                 "anyOf": [
-                    {"enum": ["ovr", "multinomial", "auto"]},
-                    {"enum": ["deprecated"]},
+                    {"enum": ["lbfgs", "newton-cg", "newton-cholesky", "sag", "saga"]},
+                    # liblinear does not support multiclass classification since 1.8
+                    {"enum": ["liblinear"], "forOptimizer": False},
                 ],
-                "default": "deprecated",
-                "description": "the recommended ‘multinomial’ will always be used for n_classes >= 3. Solvers that do not support ‘multinomial’ will raise an error. Use sklearn.multiclass.OneVsRestClassifier(LogisticRegression()) if you still want to use OvR.",
+                "default": "lbfgs",
             },
             set_as_available=True,
         ),
     )
 
-if lale.operators.sklearn_version >= version.Version("1.7"):
+if lale.operators.sklearn_version < version.Version("1.8"):
+    LogisticRegressionCV = typing.cast(
+        lale.operators.PlannedIndividualOp,
+        LogisticRegressionCV.customize_schema(
+            constraint=[
+                {
+                    "description": "The newton-cg, newton-cholesky, sag, and lbfgs solvers support only l2 penalties.",
+                    "anyOf": [
+                        _obj(solver={"not": {"enum": _l2_only_solvers}}),
+                        _obj(penalty={"enum": ["l2"]}),
+                    ],
+                },
+                {
+                    "description": "The dual formulation is only implemented for l2 penalty with liblinear solver.",
+                    "anyOf": [
+                        _obj(dual={"enum": [False]}),
+                        _obj(solver={"enum": ["liblinear"]}, penalty={"enum": ["l2"]}),
+                    ],
+                },
+                {
+                    "description": "Only 'saga' solver supports elasticnet penalty.",
+                    "forOptimizer": False,
+                    "anyOf": [
+                        _obj(penalty={"enum": ["l1", "l2"]}),
+                        _obj(solver={"enum": ["saga"]}),
+                    ],
+                },
+                {
+                    "description": "When penalty is elasticnet, l1_ratios must be specified and between 0 and 1.",
+                    "forOptimizer": False,
+                    "anyOf": [
+                        _obj(penalty={"enum": ["l1", "l2"]}),
+                        _obj(l1_ratios=_ratios_array),
+                    ],
+                },
+            ],
+            set_as_available=True,
+        ),
+    )
+
+if lale.operators.sklearn_version >= version.Version("1.8"):
+    # https://scikit-learn.org/1.8/modules/generated/sklearn.linear_model.LogisticRegressionCV.html
+    # `multi_class` was removed, `penalty` is deprecated in favor of `l1_ratios`,
+    # and `use_legacy_attributes` was added.
     LogisticRegressionCV = typing.cast(
         lale.operators.PlannedIndividualOp,
         LogisticRegressionCV.customize_schema(
             multi_class=None,
+            relevantToOptimizer=_relevant_to_optimizer(
+                LogisticRegressionCV,
+                remove=["penalty", "multi_class", "dual", "intercept_scaling"],
+            ),
+            penalty=Enum(
+                values=["l1", "l2", "elasticnet", "deprecated"],
+                desc="Deprecated since 1.8 (removed in 1.10), use `l1_ratios` instead: `l1_ratios=[0]` for 'l2', `l1_ratios=[1]` for 'l1', and floats between 0 and 1 for 'elasticnet'. Leave at 'deprecated' to use `l1_ratios`.",
+                default="deprecated",
+            ),
+            l1_ratios={
+                "description": "Floats between 0 and 1 passed as Elastic-Net mixing parameter (scaling between L1 and L2 penalties). For l1_ratio = 0 the penalty is an L2 penalty, for l1_ratio = 1 it is an L1 penalty, and for 0 < l1_ratio < 1 it is a combination of L1 and L2. All the values of the given array are tested by cross-validation and the one giving the best prediction score is used. None (and the default 'warn') are deprecated since 1.8 (an array will be required in 1.10; the default will change to [0.0]).",
+                "anyOf": [
+                    {
+                        "type": "array",
+                        "items": {"type": "number", "minimum": 0.0, "maximum": 1.0},
+                    },
+                    {"enum": [None, "warn"]},
+                ],
+                "default": "warn",
+            },
+            use_legacy_attributes={
+                "anyOf": [{"type": "boolean"}, {"enum": ["warn"]}],
+                "default": "warn",
+                "description": "If True, use legacy values for attributes (e.g. `C_` is an ndarray of shape (n_classes,) with the same value repeated). If False, use the new, simplified attributes. The default will change from True to False in 1.10.",
+            },
             set_as_available=True,
         ),
     )
 
-
-if lale.operators.sklearn_version >= version.Version("1.8"):
+if version.Version("1.8") <= lale.operators.sklearn_version < version.Version("1.10"):
+    # An explicit `penalty` takes precedence; otherwise the penalty is implied by
+    # `l1_ratios` (all 0 or unset: l2, all 1: l1, otherwise elasticnet).
+    _implied_l2 = _obj(
+        penalty={"enum": ["deprecated"]},
+        l1_ratios={"anyOf": [_no_ratios, _zero_ratios]},
+    )
     LogisticRegressionCV = typing.cast(
         lale.operators.PlannedIndividualOp,
         LogisticRegressionCV.customize_schema(
-            use_legacy_attributes={
-                "anyOf": [{"type": "boolean"}, {"enum": ["warn"]}],
-                "default": True,
-                "description": "If True, use legacy values for attributes",
-            },
+            constraint=[
+                {
+                    "description": "The newton-cg, newton-cholesky, sag, and lbfgs solvers support only l2 penalties (l1_ratios all 0).",
+                    "anyOf": [
+                        _obj(solver={"not": {"enum": _l2_only_solvers}}),
+                        _obj(penalty={"enum": ["l2"]}),
+                        _implied_l2,
+                    ],
+                },
+                {
+                    "description": "The dual formulation is only implemented for l2 penalty with liblinear solver.",
+                    "forOptimizer": False,
+                    "anyOf": [
+                        _obj(dual={"enum": [False]}),
+                        _obj(solver={"enum": ["liblinear"]}, penalty={"enum": ["l2"]}),
+                        {
+                            **_implied_l2,
+                            "properties": {
+                                **_implied_l2["properties"],
+                                "solver": {"enum": ["liblinear"]},
+                            },
+                        },
+                    ],
+                },
+                {
+                    "description": "Only 'saga' solver supports elasticnet penalty (including l1_ratios other than all 0 or all 1 when penalty is not specified).",
+                    "forOptimizer": False,
+                    "anyOf": [
+                        _obj(solver={"enum": ["saga"]}),
+                        _obj(penalty={"enum": ["l1", "l2"]}),
+                        _obj(
+                            penalty={"enum": ["deprecated"]},
+                            l1_ratios={
+                                "anyOf": [_no_ratios, _zero_ratios, _one_ratios]
+                            },
+                        ),
+                    ],
+                },
+                {
+                    "description": "When penalty is elasticnet, l1_ratios must be specified and between 0 and 1.",
+                    "forOptimizer": False,
+                    "anyOf": [
+                        _obj(penalty={"enum": ["l1", "l2", "deprecated"]}),
+                        _obj(l1_ratios=_ratios_array),
+                    ],
+                },
+            ],
             set_as_available=True,
         ),
     )
 
 if lale.operators.sklearn_version >= version.Version("1.10"):
+    # https://scikit-learn.org/1.10/modules/generated/sklearn.linear_model.LogisticRegressionCV.html
+    # `penalty` was removed, `alphas` replaces `Cs`, `l1_ratios` is now always
+    # an array, and `dual`, `intercept_scaling` and the 'liblinear' solver are deprecated.
+    _hp_schema = LogisticRegressionCV._schemas["properties"]["hyperparams"]["allOf"][0]
+    _deprecated = {"enum": ["deprecated"]}
+    _cs_schema = _hp_schema["properties"]["Cs"]
+    _intercept_scaling_schema = _hp_schema["properties"]["intercept_scaling"]
     LogisticRegressionCV = typing.cast(
         lale.operators.PlannedIndividualOp,
         LogisticRegressionCV.customize_schema(
+            relevantToOptimizer=_relevant_to_optimizer(
+                LogisticRegressionCV, remove=["Cs", "dual"], add=["alphas"]
+            ),
+            penalty=None,
+            alphas={
+                **_cs_schema,
+                "description": "Regularization strengths that multiply the penalty term (alpha = 1/C). If an int, a grid of alpha values is chosen on a logarithmic scale between 1e4 and 1e-4. Only one of `alphas` and the deprecated `Cs` may be set.",
+            },
+            Cs={
+                "description": "Inverse regularization strengths; deprecated since 1.10 (removed in 1.14), use `alphas` instead (`alphas=Cs` for integers and `alphas=1/Cs` for array-likes).",
+                "anyOf": [{"enum": ["deprecated"]}, *_cs_schema["anyOf"]],
+                "default": "deprecated",
+            },
+            l1_ratios={
+                "description": "Floats between 0 and 1 passed as Elastic-Net mixing parameter (scaling between L1 and L2 penalties). For l1_ratio = 0 the penalty is an L2 penalty, for l1_ratio = 1 it is an L1 penalty, and for 0 < l1_ratio < 1 it is a combination of L1 and L2. All the values of the given array are tested by cross-validation and the one giving the best prediction score is used.",
+                "type": "array",
+                "minItems": 1,
+                "items": {"type": "number", "minimum": 0.0, "maximum": 1.0},
+                "default": [0.0],
+            },
+            dual={
+                "description": "Deprecated since 1.10 (removed in 1.12). Dual formulation is only implemented for l2 penalty with liblinear solver.",
+                "anyOf": [{"type": "boolean"}, _deprecated],
+                "default": "deprecated",
+            },
+            intercept_scaling={
+                "description": "Deprecated since 1.10 (removed in 1.12). "
+                + _intercept_scaling_schema.get("description", ""),
+                "anyOf": [_intercept_scaling_schema, _deprecated],
+                "default": "deprecated",
+            },
+            scoring={
+                "anyOf": [
+                    {"laleType": "callable", "forOptimizer": False},
+                    {"type": "string", "forOptimizer": False},
+                    {"enum": ["accuracy", None, "warn"]},
+                ],
+                "default": "warn",
+                "description": "A string (see model evaluation documentation) or a scorer callable object / function with signature ``scorer(estimator, X, y)``. None means accuracy, which is deprecated: the default will change to 'neg_log_loss' in 1.11.",
+            },
+            solver={
+                "description": """Algorithm to use in the optimization problem.
+- 'auto' selects 'lbfgs' for max(l1_ratios) == 0, 'newton-cd-gram' for max(l1_ratios) > 0 and n_samples >= n_features, and 'newton-cd' otherwise.
+- 'lbfgs', 'newton-cg', 'newton-cholesky' and 'sag' only support a pure L2 penalty (all l1_ratios 0).
+- 'newton-cd', 'newton-cd-gram' and 'saga' support any l1_ratios in [0, 1].
+- 'liblinear' (deprecated since 1.10, removed in 1.12) supports l1_ratios of 0 or 1, but only handles binary classification.""",
+                "anyOf": [
+                    {
+                        "enum": [
+                            "auto",
+                            "lbfgs",
+                            "newton-cd",
+                            "newton-cd-gram",
+                            "newton-cg",
+                            "newton-cholesky",
+                            "sag",
+                            "saga",
+                        ]
+                    },
+                    # liblinear does not support multiclass classification
+                    {"enum": ["liblinear"], "forOptimizer": False},
+                ],
+                "default": "auto",
+            },
             use_legacy_attributes={
                 "anyOf": [{"type": "boolean"}, {"enum": ["warn", "deprecated"]}],
                 "default": "deprecated",
-                "description": "If True, use legacy values for attributes",
+                "description": "If True, use legacy values for attributes. If False, use the new, simplified attributes. Deprecated since 1.10 (removed in 1.12), the default is now False.",
             },
+            constraint=[
+                {
+                    "description": "Solvers other than auto, liblinear, newton-cd, newton-cd-gram, and saga support only a pure L2 penalty (all l1_ratios 0).",
+                    "anyOf": [
+                        _obj(l1_ratios=_zero_ratios),
+                        _obj(
+                            solver={
+                                "enum": [
+                                    "auto",
+                                    "liblinear",
+                                    "newton-cd",
+                                    "newton-cd-gram",
+                                    "saga",
+                                ]
+                            }
+                        ),
+                    ],
+                },
+                {
+                    "description": "An elastic-net penalty (0 < l1_ratio < 1) is only supported by the auto, newton-cd, newton-cd-gram, and saga solvers.",
+                    "anyOf": [
+                        _obj(l1_ratios=_zero_or_one_ratios),
+                        _obj(
+                            solver={
+                                "enum": ["auto", "newton-cd", "newton-cd-gram", "saga"]
+                            }
+                        ),
+                    ],
+                },
+                {
+                    "description": "Only one of alphas and the deprecated Cs may be set.",
+                    "anyOf": [
+                        _obj(Cs={"enum": ["deprecated"]}),
+                        _obj(alphas={"enum": [10]}),
+                    ],
+                },
+                {
+                    "description": "The dual formulation is only implemented for l2 penalty (l1_ratios all 0) with the liblinear solver.",
+                    "forOptimizer": False,
+                    "anyOf": [
+                        _obj(dual={"enum": [False, "deprecated"]}),
+                        _obj(solver={"enum": ["liblinear"]}, l1_ratios=_zero_ratios),
+                    ],
+                },
+            ],
             set_as_available=True,
         ),
     )
+    del _hp_schema, _deprecated, _cs_schema, _intercept_scaling_schema
 
 if lale.operators.sklearn_version >= version.Version("1.12"):
     LogisticRegressionCV = typing.cast(
         lale.operators.PlannedIndividualOp,
         LogisticRegressionCV.customize_schema(
             use_legacy_attributes=None,
-            set_as_available=True,
-        ),
-    )
-
-if lale.operators.sklearn_version >= version.Version("1.8"):
-    LogisticRegressionCV = typing.cast(
-        lale.operators.PlannedIndividualOp,
-        LogisticRegressionCV.customize_schema(
-            penalty=Enum(
-                values=["l1", "l2", "elasticnet", "deprecated", None],
-                desc="Norm used in the penalization.",
-                default="deprecated",
-            ),
-            set_as_available=True,
-        ),
-    )
-
-if lale.operators.sklearn_version >= version.Version("1.10"):
-    LogisticRegressionCV = typing.cast(
-        lale.operators.PlannedIndividualOp,
-        LogisticRegressionCV.customize_schema(
-            penalty=None,
-            set_as_available=True,
-        ),
-    )
-
-if lale.operators.sklearn_version >= version.Version("1.8"):
-    LogisticRegressionCV = typing.cast(
-        lale.operators.PlannedIndividualOp,
-        LogisticRegressionCV.customize_schema(
-            l1_ratio=AnyOf(
-                types=[Array(Float(minimum=0.0, maximum=1.0)), Null()],
-                desc="The Elastic-Net mixing parameters.",
-                default=None,
-            ),
-            n_jobs={
-                "anyOf": [{"type": "integer"}, {"enum": [None, "deprecated"]}],
-                "default": "deprecated",
-                "description": "Number of CPU cores used during the cross-validation loop",
-            },
-            set_as_available=True,
-        ),
-    )
-
-if lale.operators.sklearn_version >= version.Version("1.10"):
-    LogisticRegressionCV = typing.cast(
-        lale.operators.PlannedIndividualOp,
-        LogisticRegressionCV.customize_schema(
-            l1_ratio=Array(
-                Float(minimum=0.0, maximum=1.0),
-                desc="The Elastic-Net mixing parameters.",
-                default=[0.0],
-            ),
-            n_jobs=None,
             set_as_available=True,
         ),
     )

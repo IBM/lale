@@ -358,11 +358,29 @@ class Operator(metaclass=AbstractVisitorMeta):
             elif hasattr(impl, "_more_tags"):
                 return impl._more_tags()
         try:
-            from sklearn.utils._tags import default_tags
-
-            return default_tags(self)
+            # `default_tags` was removed in scikit-learn 1.8, so build the tags directly
+            from sklearn.utils._tags import (
+                ClassifierTags,
+                RegressorTags,
+                Tags,
+                TargetTags,
+                TransformerTags,
+            )
         except ImportError:
             return {}
+        try:
+            estimator_type = self._estimator_type
+        except (AttributeError, ValueError):
+            estimator_type = None
+        is_clf = estimator_type == "classifier"
+        is_reg = estimator_type == "regressor"
+        return Tags(
+            estimator_type=estimator_type,
+            target_tags=TargetTags(required=is_clf or is_reg),
+            transformer_tags=TransformerTags() if self.is_transformer() else None,
+            classifier_tags=ClassifierTags() if is_clf else None,
+            regressor_tags=RegressorTags() if is_reg else None,
+        )
 
     def name(self) -> str:
         """Get the name of this operator instance."""
