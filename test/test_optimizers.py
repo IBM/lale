@@ -821,9 +821,13 @@ class TestGridSearchCV(unittest.TestCase):
         X, y = load_iris(return_X_y=True)
 
         max_opt_time = 10.0
+        # The grid has to take (much) longer than max_opt_time, even on a fast
+        # machine, for the time limit to trigger.  Since the grid for
+        # LogisticRegression got smaller (scikit-learn 1.8 removed the invalid
+        # liblinear/dual combinations), use more folds to keep the work large.
         hoc = GridSearchCV(
             estimator=planned_pipeline,
-            cv=3,
+            cv=10,
             scoring="accuracy",
             max_opt_time=max_opt_time,
         )
