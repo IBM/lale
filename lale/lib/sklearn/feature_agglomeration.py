@@ -346,4 +346,45 @@ if lale.operators.sklearn_version >= version.Version("1.6"):
         set_as_available=True,
     )
 
+if lale.operators.sklearn_version >= version.Version("1.9"):
+    old_constraint = {
+        "description": 'affinity, if linkage is "ward", only "euclidean" is accepted',
+        "anyOf": [
+            {
+                "type": "object",
+                "properties": {"affinity": {"enum": ["euclidean", None]}},
+            },
+            {
+                "type": "object",
+                "properties": {"metric": {"enum": ["euclidean", None]}},
+            },
+            {
+                "type": "object",
+                "properties": {"linkage": {"not": {"enum": ["ward"]}}},
+            },
+        ],
+    }
+    relaxed_constraint = {
+        "description": 'affinity, if linkage is "ward", only "euclidean" or "l2" is accepted',
+        "anyOf": [
+            {
+                "type": "object",
+                "properties": {"affinity": {"enum": ["euclidean", "l2", None]}},
+            },
+            {
+                "type": "object",
+                "properties": {"metric": {"enum": ["euclidean", "l2", None]}},
+            },
+            {
+                "type": "object",
+                "properties": {"linkage": {"not": {"enum": ["ward"]}}},
+            },
+        ],
+    }
+    allofs = FeatureAgglomeration._schemas["properties"]["hyperparams"]["allOf"]
+    for i, v in enumerate(allofs):
+        if v == old_constraint:
+            allofs[i] = relaxed_constraint
+            break
+
 lale.docstrings.set_docstrings(FeatureAgglomeration)

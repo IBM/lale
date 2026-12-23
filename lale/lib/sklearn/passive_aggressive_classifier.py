@@ -235,49 +235,49 @@ _combined_schemas = {
     },
 }
 
-PassiveAggressiveClassifier: lale.operators.PlannedIndividualOp
-PassiveAggressiveClassifier = lale.operators.make_operator(
-    sklearn.linear_model.PassiveAggressiveClassifier, _combined_schemas
-)
-
-
-if lale.operators.sklearn_version >= version.Version("0.21"):
-    # old: https://scikit-learn.org/0.20/modules/generated/sklearn.linear_model.PassiveAggressiveClassifier.html
-    # new: https://scikit-learn.org/0.21/modules/generated/sklearn.linear_model.PassiveAggressiveClassifier.html
-    PassiveAggressiveClassifier = PassiveAggressiveClassifier.customize_schema(
-        max_iter=Int(
-            minimumForOptimizer=5,
-            maximumForOptimizer=1000,
-            distribution="uniform",
-            desc="The maximum number of passes over the training data (aka epochs).",
-            default=1000,
-        ),
-        set_as_available=True,
+if lale.operators.sklearn_version < version.Version("1.10"):
+    PassiveAggressiveClassifier: lale.operators.PlannedIndividualOp
+    PassiveAggressiveClassifier = lale.operators.make_operator(
+        sklearn.linear_model.PassiveAggressiveClassifier, _combined_schemas
     )
 
-if lale.operators.sklearn_version >= version.Version("0.22"):
-    # old: https://scikit-learn.org/0.21/modules/generated/sklearn.linear_model.PassiveAggressiveClassifier.html
-    # new: https://scikit-learn.org/0.22/modules/generated/sklearn.linear_model.PassiveAggressiveClassifier.html
-    PassiveAggressiveClassifier = PassiveAggressiveClassifier.customize_schema(
-        n_iter=None, set_as_available=True
-    )
+    if lale.operators.sklearn_version >= version.Version("0.21"):
+        # old: https://scikit-learn.org/0.20/modules/generated/sklearn.linear_model.PassiveAggressiveClassifier.html
+        # new: https://scikit-learn.org/0.21/modules/generated/sklearn.linear_model.PassiveAggressiveClassifier.html
+        PassiveAggressiveClassifier = PassiveAggressiveClassifier.customize_schema(
+            max_iter=Int(
+                minimumForOptimizer=5,
+                maximumForOptimizer=1000,
+                distribution="uniform",
+                desc="The maximum number of passes over the training data (aka epochs).",
+                default=1000,
+            ),
+            set_as_available=True,
+        )
 
-if lale.operators.sklearn_version >= version.Version("1.7"):
-    PassiveAggressiveClassifier = PassiveAggressiveClassifier.customize_schema(
-        average={
-            "anyOf": [
-                {"type": "boolean"},
-                {
-                    "type": "integer",
-                    "forOptimizer": False,
-                    "minimum": 0,
-                    "exclusiveMinimum": True,
-                },
-            ],
-            "default": False,
-            "description": "When set to True, computes the averaged SGD weights and stores the result in the ``coef_`` attribute.",
-        },
-        set_as_available=True,
-    )
+    if lale.operators.sklearn_version >= version.Version("0.22"):
+        # old: https://scikit-learn.org/0.21/modules/generated/sklearn.linear_model.PassiveAggressiveClassifier.html
+        # new: https://scikit-learn.org/0.22/modules/generated/sklearn.linear_model.PassiveAggressiveClassifier.html
+        PassiveAggressiveClassifier = PassiveAggressiveClassifier.customize_schema(
+            n_iter=None, set_as_available=True
+        )
 
-lale.docstrings.set_docstrings(PassiveAggressiveClassifier)
+    if lale.operators.sklearn_version >= version.Version("1.7"):
+        PassiveAggressiveClassifier = PassiveAggressiveClassifier.customize_schema(
+            average={
+                "anyOf": [
+                    {"type": "boolean"},
+                    {
+                        "type": "integer",
+                        "forOptimizer": False,
+                        "minimum": 0,
+                        "exclusiveMinimum": True,
+                    },
+                ],
+                "default": False,
+                "description": "When set to True, computes the averaged SGD weights and stores the result in the ``coef_`` attribute.",
+            },
+            set_as_available=True,
+        )
+
+    lale.docstrings.set_docstrings(PassiveAggressiveClassifier)

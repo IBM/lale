@@ -1,6 +1,8 @@
 from numpy import inf, nan
+from packaging import version
 from sklearn.svm import NuSVC as Op
 
+import lale.operators
 from lale.docstrings import set_docstrings
 from lale.operators import make_operator
 
@@ -258,5 +260,24 @@ _combined_schemas = {
     },
 }
 NuSVC = make_operator(_NuSVCImpl, _combined_schemas)
+
+if lale.operators.sklearn_version >= version.Version("1.9"):
+    NuSVC = NuSVC.customize_schema(
+        probability={
+            "description": "Whether to enable probability estimates. Deprecated in 1.9 and will be removed in 1.11.",
+            "anyOf": [
+                {"type": "boolean", "forOptimizer": False},
+                {"enum": ["deprecated"]},
+            ],
+            "default": "deprecated",
+        },
+        set_as_available=True,
+    )
+
+if lale.operators.sklearn_version >= version.Version("1.11"):
+    NuSVC = NuSVC.customize_schema(
+        probability=None,
+        set_as_available=True,
+    )
 
 set_docstrings(NuSVC)

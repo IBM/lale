@@ -345,4 +345,23 @@ if lale.operators.sklearn_version >= version.Version("0.22"):
     )
 
 
+if lale.operators.sklearn_version >= version.Version("1.9"):
+    SVC = SVC.customize_schema(
+        probability={
+            "description": "Whether to enable probability estimates. Deprecated in 1.9 and will be removed in 1.11.",
+            "anyOf": [
+                {"type": "boolean", "forOptimizer": False},
+                {"enum": ["deprecated"]},
+            ],
+            "default": "deprecated",
+        },
+        set_as_available=True,
+    )
+
+if lale.operators.sklearn_version >= version.Version("1.11"):
+    SVC = SVC.customize_schema(
+        probability=None,
+        set_as_available=True,
+    )
+
 lale.docstrings.set_docstrings(SVC)

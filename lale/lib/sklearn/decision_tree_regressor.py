@@ -386,4 +386,50 @@ if lale.operators.sklearn_version >= version.Version("1.4"):
         monotonic_cst=schema_monotonic_cst_regressor, set_as_available=True
     )
 
+if lale.operators.sklearn_version >= version.Version("1.9"):
+    DecisionTreeRegressor = DecisionTreeRegressor.customize_schema(
+        criterion={
+            "description": "Function to measure the quality of a split.",
+            "anyOf": [
+                {
+                    "enum": [
+                        "squared_error",
+                        "absolute_error",
+                        "poisson",
+                    ]
+                },
+                {
+                    "description": "Deprecated in version 1.9, 1.0, 0.24.",
+                    "enum": ["friedman_mse", "mae", "mse"],
+                    "forOptimizer": False,
+                },
+            ],
+            "default": "squared_error",
+        },
+        set_as_available=True,
+    )
+
+if lale.operators.sklearn_version >= version.Version("1.11"):
+    DecisionTreeRegressor = DecisionTreeRegressor.customize_schema(
+        criterion={
+            "description": "Function to measure the quality of a split.",
+            "anyOf": [
+                {
+                    "enum": [
+                        "squared_error",
+                        "absolute_error",
+                        "poisson",
+                    ]
+                },
+                {
+                    "description": "Deprecated in version 1.0, 0.24.",
+                    "enum": ["mae", "mse"],
+                    "forOptimizer": False,
+                },
+            ],
+            "default": "squared_error",
+        },
+        set_as_available=True,
+    )
+
 lale.docstrings.set_docstrings(DecisionTreeRegressor)

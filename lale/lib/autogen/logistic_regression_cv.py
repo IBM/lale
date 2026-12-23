@@ -713,4 +713,73 @@ if lale.operators.sklearn_version >= version.Version("1.12"):
         ),
     )
 
+if lale.operators.sklearn_version >= version.Version("1.8"):
+    LogisticRegressionCV = typing.cast(
+        lale.operators.PlannedIndividualOp,
+        LogisticRegressionCV.customize_schema(
+            solver={
+                "anyOf": [
+                    {
+                        "enum": [
+                            "lbfgs",
+                            "newton-cg",
+                            "sag",
+                            "saga",
+                        ],
+                    },
+                    {
+                        "enum": ["liblinear"],
+                        "forOptimizer": False,
+                        "description": "liblinear is limited to binary classification since 1.8",
+                    },
+                ],
+                "description": "Algorithm to use in the optimization problem.",
+                "default": "lbfgs",
+            },
+            dual={
+                "anyOf": [
+                    {"enum": [False]},
+                    {"enum": [True], "forOptimizer": False},
+                ],
+                "description": "Dual or primal formulation.",
+                "default": False,
+            },
+            set_as_available=True,
+        ),
+    )
+
+if lale.operators.sklearn_version >= version.Version("1.9"):
+    LogisticRegressionCV = typing.cast(
+        lale.operators.PlannedIndividualOp,
+        LogisticRegressionCV.customize_schema(
+            scoring={
+                "anyOf": [
+                    {"laleType": "callable", "forOptimizer": False},
+                    {"type": "string", "forOptimizer": False},
+                    {"enum": [None, "warn"]},
+                ],
+                "default": "warn",
+                "description": "A string or a scorer callable object / function. In 1.9, default is 'warn' and will change to 'neg_log_loss' in 1.11.",
+            },
+            set_as_available=True,
+        ),
+    )
+
+if lale.operators.sklearn_version >= version.Version("1.11"):
+    LogisticRegressionCV = typing.cast(
+        lale.operators.PlannedIndividualOp,
+        LogisticRegressionCV.customize_schema(
+            scoring={
+                "anyOf": [
+                    {"laleType": "callable", "forOptimizer": False},
+                    {"type": "string", "forOptimizer": False},
+                    {"enum": [None]},
+                ],
+                "default": "neg_log_loss",
+                "description": "A string or a scorer callable object / function. Default is 'neg_log_loss'.",
+            },
+            set_as_available=True,
+        ),
+    )
+
 set_docstrings(LogisticRegressionCV)
