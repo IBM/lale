@@ -19,8 +19,11 @@ def load_iris():
 
 
 def load_regression():
+    # Some noise is needed: with a noise-free (exactly linear) target, the LARS
+    # path of LassoLarsCV can end up with tiny negative alphas due to rounding,
+    # which makes scipy's interpolation fail (in scikit-learn, not in lale).
     return datasets.make_regression(
-        n_features=4, n_informative=2, random_state=0, shuffle=False
+        n_features=4, n_informative=2, noise=0.1, random_state=0, shuffle=False
     )
 
 
