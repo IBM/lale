@@ -14,6 +14,8 @@ The following paper describes the schema extractor::
 
 """
 
+from packaging import version
+
 from lale.lib.sklearn.ada_boost_classifier import AdaBoostClassifier
 from lale.lib.sklearn.ada_boost_regressor import AdaBoostRegressor
 from lale.lib.sklearn.decision_tree_classifier import DecisionTreeClassifier
@@ -41,7 +43,6 @@ from lale.lib.sklearn.normalizer import Normalizer
 from lale.lib.sklearn.nystroem import Nystroem
 from lale.lib.sklearn.one_hot_encoder import OneHotEncoder
 from lale.lib.sklearn.ordinal_encoder import OrdinalEncoder
-from lale.lib.sklearn.passive_aggressive_classifier import PassiveAggressiveClassifier
 from lale.lib.sklearn.pca import PCA
 from lale.lib.sklearn.polynomial_features import PolynomialFeatures
 from lale.lib.sklearn.quadratic_discriminant_analysis import (
@@ -59,6 +60,7 @@ from lale.lib.sklearn.simple_imputer import SimpleImputer
 from lale.lib.sklearn.standard_scaler import StandardScaler
 from lale.lib.sklearn.svc import SVC
 from lale.lib.sklearn.svr import SVR
+from lale.operators import sklearn_version
 
 from .additive_chi2_sampler import AdditiveChi2Sampler
 from .ard_regression import ARDRegression
@@ -113,7 +115,6 @@ from .nu_svc import NuSVC
 from .nu_svr import NuSVR
 from .orthogonal_matching_pursuit import OrthogonalMatchingPursuit
 from .orthogonal_matching_pursuit_cv import OrthogonalMatchingPursuitCV
-from .passive_aggressive_regressor import PassiveAggressiveRegressor
 from .perceptron import Perceptron
 from .pls_canonical import PLSCanonical
 from .pls_regression import PLSRegression
@@ -132,3 +133,13 @@ from .sparse_random_projection import SparseRandomProjection
 from .theil_sen_regressor import TheilSenRegressor
 from .transformed_target_regressor import TransformedTargetRegressor
 from .truncated_svd import TruncatedSVD
+
+if sklearn_version < version.Version("1.10"):
+    # deprecated in 1.8 (use SGDClassifier/SGDRegressor with learning_rate="pa1" or "pa2"), removed in 1.10
+    from lale.lib.sklearn.passive_aggressive_classifier import (  # noqa: F401
+        PassiveAggressiveClassifier,
+    )
+
+    from .passive_aggressive_regressor import (  # noqa: F401
+        PassiveAggressiveRegressor,
+    )

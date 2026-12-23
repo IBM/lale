@@ -406,4 +406,42 @@ if lale.operators.sklearn_version >= version.Version("1.7"):
         set_as_available=True,
     )
 
+if lale.operators.sklearn_version >= version.Version("1.8"):
+    # The passive-aggressive learning rates 'pa1' and 'pa2' became public.
+    SGDRegressor = SGDRegressor.customize_schema(
+        learning_rate={
+            "enum": ["optimal", "constant", "invscaling", "adaptive", "pa1", "pa2"],
+            "default": "invscaling",
+            "description": "The learning rate schedule: 'pa1' and 'pa2' are the passive-aggressive algorithms 1 and 2, only supported with loss='epsilon_insensitive'; for them eta0 is the aggressiveness parameter C.",
+        },
+        constraint={
+            "description": "The passive-aggressive learning rates 'pa1' and 'pa2' only work with loss='epsilon_insensitive'.",
+            "anyOf": [
+                {
+                    "type": "object",
+                    "properties": {"learning_rate": {"not": {"enum": ["pa1", "pa2"]}}},
+                },
+                {
+                    "type": "object",
+                    "properties": {"loss": {"enum": ["epsilon_insensitive"]}},
+                },
+            ],
+        },
+        set_as_available=True,
+    )
+
+if lale.operators.sklearn_version >= version.Version("1.10"):
+    SGDRegressor = SGDRegressor.customize_schema(
+        power_t={
+            "type": "number",
+            "minimum": 0.0,
+            "minimumForOptimizer": 1e-5,
+            "maximumForOptimizer": 1.0,
+            "distribution": "uniform",
+            "default": 0.25,
+            "description": "The exponent for inverse scaling learning rate. Negative values were deprecated in 1.8 and are an error since 1.10.",
+        },
+        set_as_available=True,
+    )
+
 lale.docstrings.set_docstrings(SGDRegressor)

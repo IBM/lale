@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import math
 import unittest
 from test import EnableSchemaValidation
 from test.mock_module import CustomOrigOperator, UnknownOp
@@ -589,7 +590,11 @@ class TestFreeze(unittest.TestCase):
         self.assertIn("dual", liquid.free_hyperparams())
         self.assertFalse(liquid.is_frozen_trainable())
         liquid_grid = get_grid_search_parameter_grids(liquid)
-        self.assertTrue(len(liquid_grid) > 1, f"grid size {len(liquid_grid)}")
+        # the grid may be split into several dicts or be a single dict, so count points
+        liquid_points = sum(
+            math.prod(len(values) for values in grid.values()) for grid in liquid_grid
+        )
+        self.assertTrue(liquid_points > 1, f"grid size {liquid_points}")
         frozen = liquid.freeze_trainable()
         self.assertEqual(len(frozen.free_hyperparams()), 0)
         self.assertTrue(frozen.is_frozen_trainable())

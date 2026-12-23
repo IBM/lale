@@ -113,6 +113,8 @@ _hyperparams_schema = {
                 },
                 "eta0": {
                     "type": "number",
+                    "minimum": 0.0,
+                    "exclusiveMinimum": True,
                     "minimumForOptimizer": 0.01,
                     "maximumForOptimizer": 1.0,
                     "distribution": "loguniform",

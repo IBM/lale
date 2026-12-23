@@ -763,12 +763,20 @@ class TestErrorMessages(unittest.TestCase):
             with self.assertRaises(jsonschema.ValidationError) as cm:
                 LogisticRegression(solver="sag", penalty="l1")
             summary = cm.exception.message.split("\n")[0]
+            if lale.operators.sklearn_version >= version.Version("1.8"):
+                # penalty is deprecated in favor of l1_ratio, so the fix is to
+                # use the default (l2) via the deprecated marker
+                expected_constraint = "the newton-cg, newton-cholesky, sag, and lbfgs solvers support only l2 or no penalties (l2 corresponds to l1_ratio=0)."
+                expected_fix = "set penalty='deprecated'"
+            else:
+                expected_constraint = "the newton-cg, sag, and lbfgs solvers support only l2 or no penalties."
+                expected_fix = "set penalty='l2'"
             self.assertEqual(
                 summary,
-                "Invalid configuration for LogisticRegression(solver='sag', penalty='l1') due to constraint the newton-cg, sag, and lbfgs solvers support only l2 or no penalties.",
+                f"Invalid configuration for LogisticRegression(solver='sag', penalty='l1') due to constraint {expected_constraint}",
             )
             fix1 = cm.exception.message.split("\n")[2]
-            self.assertRegex(fix1, "set penalty='l2'")
+            self.assertRegex(fix1, expected_fix)
 
     @unittest.skipIf(
         lale.operators.sklearn_version >= version.Version("1.5"),
@@ -816,7 +824,15 @@ class TestErrorMessages(unittest.TestCase):
                 "Invalid configuration for LogisticRegression.*due to argument 'activation' was unexpected.",
             )
             fix1 = cm.exception.message.split("\n")[2]
-            self.assertRegex(fix1, "remove unknown key 'activation'.*set penalty='l2'")
+            expected_penalty = (
+                "deprecated"
+                if lale.operators.sklearn_version >= version.Version("1.8")
+                else "l2"
+            )
+            self.assertRegex(
+                fix1,
+                f"remove unknown key 'activation'.*set penalty='{expected_penalty}'",
+            )
 
 
 class TestHyperparamConstraints(unittest.TestCase):

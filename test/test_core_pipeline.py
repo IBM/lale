@@ -39,12 +39,17 @@ from lale.lib.sklearn import (
     LogisticRegression,
     Nystroem,
     OneHotEncoder,
-    PassiveAggressiveClassifier,
     SelectKBest,
     SGDClassifier,
     StandardScaler,
 )
 from lale.lib.xgboost import XGBClassifier
+
+try:
+    from lale.lib.sklearn import PassiveAggressiveClassifier
+except ImportError:
+    # removed in scikit-learn 1.10; any other classifier works for these tests
+    from lale.lib.sklearn import Perceptron as PassiveAggressiveClassifier
 from lale.operators import (
     TrainableIndividualOp,
     TrainablePipeline,
@@ -173,10 +178,8 @@ class TestCreation(unittest.TestCase):
 
     def test_compare_with_sklearn(self):
         tfm = PCA()
-        clf = LogisticRegression(
-            LogisticRegression.enum.solver.saga,
-            LogisticRegression.enum.multi_class.auto,
-        )
+        # multi_class was removed in scikit-learn 1.8, and "auto" is the default
+        clf = LogisticRegression(LogisticRegression.enum.solver.saga)
         trainable = make_pipeline(tfm, clf)
         digits = sklearn.datasets.load_digits()
         trained = trainable.fit(digits.data, digits.target)
@@ -185,7 +188,7 @@ class TestCreation(unittest.TestCase):
         from sklearn.linear_model import LogisticRegression as SklearnLR
 
         sklearn_pipeline = sklearn.pipeline.make_pipeline(
-            SklearnPCA(), SklearnLR(solver="saga", multi_class="auto")
+            SklearnPCA(), SklearnLR(solver="saga")
         )
         sklearn_pipeline.fit(digits.data, digits.target)
         predicted_sklearn = sklearn_pipeline.predict(digits.data)
@@ -693,10 +696,7 @@ class TestComposition(unittest.TestCase):
 
     def test_duplicate_instances(self):
         tfm = PCA()
-        clf = LogisticRegression(
-            LogisticRegression.enum.solver.lbfgs,
-            LogisticRegression.enum.multi_class.auto,
-        )
+        clf = LogisticRegression(LogisticRegression.enum.solver.lbfgs)
         with self.assertRaises(ValueError):
             _ = make_pipeline(tfm, tfm, clf)
 

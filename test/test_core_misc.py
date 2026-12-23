@@ -24,6 +24,7 @@ import warnings
 from typing import Any, Dict
 
 import numpy as np
+from packaging import version
 from sklearn.datasets import load_iris
 from sklearn.decomposition import PCA as SkPCA
 
@@ -719,7 +720,13 @@ class TestGetParams(unittest.TestCase):
         params = g.get_params(deep=True)
         filtered_params = self.remove_lale_params(params)
         assert filtered_params["start__name"] == "estimator"
-        assert filtered_params["prim_est__LogisticRegression__penalty"] == "l2"
+        # the default of penalty is "deprecated" (l1_ratio is used instead) since 1.8
+        expected_penalty = (
+            "deprecated" if Ops.sklearn_version >= version.Version("1.8") else "l2"
+        )
+        assert (
+            filtered_params["prim_est__LogisticRegression__penalty"] == expected_penalty
+        )
 
     # TODO: design question.
     # def test_deep_planned_nested_list_indiv_operator(self):
@@ -942,18 +949,27 @@ class TestHyperparamRanges(unittest.TestCase):
         # allowed solver and multiclass change between sklearn versions, so we will just remove them from the comparison for now
         del ranges["solver"]
         del dists["solver"]
-        del ranges["multi_class"]
-        del dists["multi_class"]
+        # multi_class was removed in scikit-learn 1.8
+        ranges.pop("multi_class", None)
+        dists.pop("multi_class", None)
 
+        # since 1.8, the liblinear solver (the only one supporting dual=True) is not searched
+        expected_dual = (
+            [False]
+            if Ops.sklearn_version >= version.Version("1.8")
+            else (False, True, False)
+        )
         expected_ranges = {
             # "solver": ["newton-cg", "liblinear", "sag", "saga", "lbfgs"],
-            "dual": (False, True, False),
+            "dual": expected_dual,
             "tol": (1e-08, 0.01, 0.0001),
             "fit_intercept": (False, True, True),
             "intercept_scaling": (0.0, 1.0, 1.0),
             "max_iter": (10, 1000, 100),
         }
-        expected_dists = {}
+        expected_dists = (
+            {"dual": (0, 0, 0)} if Ops.sklearn_version >= version.Version("1.8") else {}
+        )
 
         self.maxDiff = None
         self.assertEqual(ranges, expected_ranges)
