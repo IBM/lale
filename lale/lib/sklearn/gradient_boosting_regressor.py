@@ -426,4 +426,27 @@ if lale.operators.sklearn_version >= version.Version("1.2"):
         set_as_available=True,
     )
 
+if lale.operators.sklearn_version >= version.Version("1.9"):
+    GradientBoostingRegressor = GradientBoostingRegressor.customize_schema(
+        criterion={
+            "description": "The function to measure the quality of a split. Deprecated in 1.9 and will be removed in 1.11.",
+            "anyOf": [
+                {
+                    "description": "Deprecated in version 1.9.",
+                    "enum": ["friedman_mse", "squared_error"],
+                    "forOptimizer": False,
+                },
+                {"enum": ["deprecated"]},
+            ],
+            "default": "deprecated",
+        },
+        set_as_available=True,
+    )
+
+if lale.operators.sklearn_version >= version.Version("1.11"):
+    GradientBoostingRegressor = GradientBoostingRegressor.customize_schema(
+        criterion=None,
+        set_as_available=True,
+    )
+
 lale.docstrings.set_docstrings(GradientBoostingRegressor)

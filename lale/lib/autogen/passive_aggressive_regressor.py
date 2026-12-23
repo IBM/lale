@@ -1,26 +1,30 @@
 from numpy import inf, nan
 from packaging import version
-from sklearn.linear_model import PassiveAggressiveRegressor as Op
 
 import lale.operators
 from lale.docstrings import set_docstrings
 from lale.operators import make_operator
 
+if lale.operators.sklearn_version < version.Version("1.10"):
+    from sklearn.linear_model import PassiveAggressiveRegressor as Op
 
-class _PassiveAggressiveRegressorImpl:
-    def __init__(self, **hyperparams):
-        self._hyperparams = hyperparams
-        self._wrapped_model = Op(**self._hyperparams)
+    class _PassiveAggressiveRegressorImpl:
+        def __init__(self, **hyperparams):
+            self._hyperparams = hyperparams
+            self._wrapped_model = Op(**self._hyperparams)
 
-    def fit(self, X, y=None):
-        if y is not None:
-            self._wrapped_model.fit(X, y)
-        else:
-            self._wrapped_model.fit(X)
-        return self
+        def fit(self, X, y=None):
+            if y is not None:
+                self._wrapped_model.fit(X, y)
+            else:
+                self._wrapped_model.fit(X)
+            return self
 
-    def predict(self, X):
-        return self._wrapped_model.predict(X)
+        def predict(self, X):
+            return self._wrapped_model.predict(X)
+
+else:
+    _PassiveAggressiveRegressorImpl = None  # type: ignore
 
 
 _hyperparams_schema = {
@@ -221,26 +225,27 @@ _combined_schemas = {
         "output_predict": _output_predict_schema,
     },
 }
-PassiveAggressiveRegressor = make_operator(
-    _PassiveAggressiveRegressorImpl, _combined_schemas
-)
-
-if lale.operators.sklearn_version >= version.Version("1.7"):
-    PassiveAggressiveRegressor = PassiveAggressiveRegressor.customize_schema(
-        average={
-            "anyOf": [
-                {"type": "boolean"},
-                {
-                    "type": "integer",
-                    "forOptimizer": False,
-                    "minimum": 0,
-                    "exclusiveMinimum": True,
-                },
-            ],
-            "default": False,
-            "description": "When set to True, computes the averaged SGD weights and stores the result in the ``coef_`` attribute.",
-        },
-        set_as_available=True,
+if lale.operators.sklearn_version < version.Version("1.10"):
+    PassiveAggressiveRegressor = make_operator(
+        _PassiveAggressiveRegressorImpl, _combined_schemas
     )
 
-set_docstrings(PassiveAggressiveRegressor)
+    if lale.operators.sklearn_version >= version.Version("1.7"):
+        PassiveAggressiveRegressor = PassiveAggressiveRegressor.customize_schema(
+            average={
+                "anyOf": [
+                    {"type": "boolean"},
+                    {
+                        "type": "integer",
+                        "forOptimizer": False,
+                        "minimum": 0,
+                        "exclusiveMinimum": True,
+                    },
+                ],
+                "default": False,
+                "description": "When set to True, computes the averaged SGD weights and stores the result in the ``coef_`` attribute.",
+            },
+            set_as_available=True,
+        )
+
+    set_docstrings(PassiveAggressiveRegressor)

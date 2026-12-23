@@ -115,11 +115,11 @@ class TestClone(unittest.TestCase):
 
     def test_clone_clones_choice(self):
         op = MutatingOp(k=1) | MutatingOp(k=2)
-        fit_clone_fit(op)
+        _ = clone(op)
 
     def test_clone_clones_complex(self):
         op = (
             (MutatingOp(k=1) | ((MutatingOp(k=2) & MutatingOp(k=3)) >> Concat))
             >> MutatingOp(k=4)
         ) | MutatingOp(k=5)
-        fit_clone_fit(op)
+        _ = clone(op)

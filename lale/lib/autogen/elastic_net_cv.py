@@ -305,6 +305,26 @@ if sklearn_version >= version.Version("1.9"):
 
     ElasticNetCV = ElasticNetCV.customize_schema(
         n_alphas=None,
+        alphas={
+            "anyOf": [
+                {
+                    "type": "integer",
+                    "minimum": 1,
+                    "minimumForOptimizer": 100,
+                    "maximumForOptimizer": 101,
+                    "distribution": "uniform",
+                    "default": 100,
+                    "description": "Number of alphas along the regularization path, used for each l1_ratio.",
+                },
+                {
+                    "type": "array",
+                    "items": {"type": "number"},
+                    "description": "List of alphas where to compute the models.",
+                },
+            ],
+            "default": 100,
+            "description": "List of alphas where to compute the models, or integer indicating number of automatically generated alphas.",
+        },
         set_as_available=True,
     )
 

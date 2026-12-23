@@ -222,4 +222,33 @@ if lale.operators.sklearn_version >= version.Version("1.4"):
         set_as_available=True,
     )
 
+if lale.operators.sklearn_version >= version.Version("1.9"):
+    TargetEncoder = TargetEncoder.customize_schema(
+        shuffle={
+            "description": "Whether to shuffle the data in fit_transform before splitting into folds. Deprecated in 1.9 and will be removed in 1.11.",
+            "anyOf": [
+                {"type": "boolean", "forOptimizer": False},
+                {"enum": ["deprecated"]},
+            ],
+            "default": "deprecated",
+        },
+        random_state={
+            "description": "Random state for shuffling. Deprecated in 1.9 and will be removed in 1.11.",
+            "anyOf": [
+                {"enum": [None, "deprecated"]},
+                {"laleType": "numpy.random.RandomState"},
+                {"description": "Explicit seed.", "type": "integer"},
+            ],
+            "default": "deprecated",
+        },
+        set_as_available=True,
+    )
+
+if lale.operators.sklearn_version >= version.Version("1.11"):
+    TargetEncoder = TargetEncoder.customize_schema(
+        shuffle=None,
+        random_state=None,
+        set_as_available=True,
+    )
+
 lale.docstrings.set_docstrings(TargetEncoder)
