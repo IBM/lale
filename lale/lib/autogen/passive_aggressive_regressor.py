@@ -249,3 +249,5 @@ if lale.operators.sklearn_version < version.Version("1.10"):
         )
 
     set_docstrings(PassiveAggressiveRegressor)
+else:
+    PassiveAggressiveRegressor = None  # type: ignore

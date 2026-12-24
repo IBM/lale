@@ -143,3 +143,6 @@ if sklearn_version < version.Version("1.10"):
     from .passive_aggressive_regressor import (  # noqa: F401
         PassiveAggressiveRegressor,
     )
+else:
+    PassiveAggressiveClassifier = None  # type: ignore
+    PassiveAggressiveRegressor = None  # type: ignore

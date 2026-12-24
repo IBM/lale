@@ -574,6 +574,18 @@ if version.Version("1.8") <= lale.operators.sklearn_version < version.Version("1
         ),
     )
 
+
+def _drop_constraints(op, description_prefixes):
+    """Remove (in place) the cross-argument constraints whose description starts
+    with one of the given prefixes."""
+    all_of = op._schemas["properties"]["hyperparams"]["allOf"]
+    all_of[1:] = [
+        c
+        for c in all_of[1:]
+        if not any(c.get("description", "").startswith(p) for p in description_prefixes)
+    ]
+
+
 if lale.operators.sklearn_version >= version.Version("1.10"):
     # https://scikit-learn.org/1.10/modules/generated/sklearn.linear_model.LogisticRegressionCV.html
     # `penalty` was removed, `alphas` replaces `Cs`, `l1_ratios` is now always
@@ -654,6 +666,22 @@ if lale.operators.sklearn_version >= version.Version("1.10"):
                 "default": "deprecated",
                 "description": "If True, use legacy values for attributes. If False, use the new, simplified attributes. Deprecated since 1.10 (removed in 1.12), the default is now False.",
             },
+            set_as_available=True,
+        ),
+    )
+    del _hp_schema, _deprecated, _cs_schema, _intercept_scaling_schema
+    _drop_constraints(
+        LogisticRegressionCV,
+        [
+            "The newton-cg, newton-cholesky, sag, and lbfgs solvers support only",
+            "The dual formulation is only implemented",
+            "Only 'saga' solver supports elasticnet",
+            "When penalty is elasticnet",
+        ],
+    )
+    LogisticRegressionCV = typing.cast(
+        lale.operators.PlannedIndividualOp,
+        LogisticRegressionCV.customize_schema(
             constraint=[
                 {
                     "description": "Solvers other than auto, liblinear, newton-cd, newton-cd-gram, and saga support only a pure L2 penalty (all l1_ratios 0).",
@@ -661,12 +689,16 @@ if lale.operators.sklearn_version >= version.Version("1.10"):
                         _obj(l1_ratios=_zero_ratios),
                         _obj(
                             solver={
-                                "enum": [
-                                    "auto",
-                                    "liblinear",
-                                    "newton-cd",
-                                    "newton-cd-gram",
-                                    "saga",
+                                "anyOf": [
+                                    {
+                                        "enum": [
+                                            "auto",
+                                            "newton-cd",
+                                            "newton-cd-gram",
+                                            "saga",
+                                        ]
+                                    },
+                                    {"enum": ["liblinear"], "forOptimizer": False},
                                 ]
                             }
                         ),
@@ -702,65 +734,12 @@ if lale.operators.sklearn_version >= version.Version("1.10"):
             set_as_available=True,
         ),
     )
-    del _hp_schema, _deprecated, _cs_schema, _intercept_scaling_schema
 
 if lale.operators.sklearn_version >= version.Version("1.12"):
     LogisticRegressionCV = typing.cast(
         lale.operators.PlannedIndividualOp,
         LogisticRegressionCV.customize_schema(
             use_legacy_attributes=None,
-            set_as_available=True,
-        ),
-    )
-
-if lale.operators.sklearn_version >= version.Version("1.8"):
-    LogisticRegressionCV = typing.cast(
-        lale.operators.PlannedIndividualOp,
-        LogisticRegressionCV.customize_schema(
-            solver={
-                "anyOf": [
-                    {
-                        "enum": [
-                            "lbfgs",
-                            "newton-cg",
-                            "sag",
-                            "saga",
-                        ],
-                    },
-                    {
-                        "enum": ["liblinear"],
-                        "forOptimizer": False,
-                        "description": "liblinear is limited to binary classification since 1.8",
-                    },
-                ],
-                "description": "Algorithm to use in the optimization problem.",
-                "default": "lbfgs",
-            },
-            dual={
-                "anyOf": [
-                    {"enum": [False]},
-                    {"enum": [True], "forOptimizer": False},
-                ],
-                "description": "Dual or primal formulation.",
-                "default": False,
-            },
-            set_as_available=True,
-        ),
-    )
-
-if lale.operators.sklearn_version >= version.Version("1.9"):
-    LogisticRegressionCV = typing.cast(
-        lale.operators.PlannedIndividualOp,
-        LogisticRegressionCV.customize_schema(
-            scoring={
-                "anyOf": [
-                    {"laleType": "callable", "forOptimizer": False},
-                    {"type": "string", "forOptimizer": False},
-                    {"enum": [None, "warn"]},
-                ],
-                "default": "warn",
-                "description": "A string or a scorer callable object / function. In 1.9, default is 'warn' and will change to 'neg_log_loss' in 1.11.",
-            },
             set_as_available=True,
         ),
     )

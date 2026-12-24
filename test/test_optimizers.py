@@ -871,7 +871,7 @@ class TestGridSearchCV(unittest.TestCase):
 
 class TestCrossValidation(unittest.TestCase):
     def test_cv_folds(self):
-        trainable_lr = LogisticRegression(n_jobs=1)
+        trainable_lr = LogisticRegression()
         iris = load_iris()
         from sklearn.model_selection import KFold
 
@@ -881,7 +881,7 @@ class TestCrossValidation(unittest.TestCase):
         self.assertEqual(len(cv_results), 2)
 
     def test_cv_scoring(self):
-        trainable_lr = LogisticRegression(n_jobs=1)
+        trainable_lr = LogisticRegression()
         iris = load_iris()
         from sklearn.metrics import confusion_matrix
 
@@ -893,7 +893,7 @@ class TestCrossValidation(unittest.TestCase):
         self.assertEqual(len(cv_results), 5)
 
     def test_cv_folds_scikit(self):
-        trainable_lr = LogisticRegression(n_jobs=1)
+        trainable_lr = LogisticRegression()
         iris = load_iris()
 
         from sklearn.model_selection import KFold, cross_val_score

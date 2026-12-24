@@ -281,3 +281,5 @@ if lale.operators.sklearn_version < version.Version("1.10"):
         )
 
     lale.docstrings.set_docstrings(PassiveAggressiveClassifier)
+else:
+    PassiveAggressiveClassifier = None  # type: ignore

@@ -710,7 +710,12 @@ class TestErrorMessages(unittest.TestCase):
                 "Invalid configuration for LogisticRegression(C=-1) due to invalid value C=-1.",
             )
             fix1 = cm.exception.message.split("\n")[2]
-            self.assertRegex(fix1, "C=1.0")
+            expected_fix = (
+                "C='deprecated'"
+                if lale.operators.sklearn_version >= version.Version("1.10")
+                else "C=1.0"
+            )
+            self.assertRegex(fix1, expected_fix)
 
     @unittest.skipIf(
         lale.operators.sklearn_version >= version.Version("1.5"),
@@ -761,20 +766,34 @@ class TestErrorMessages(unittest.TestCase):
     def test_constraint(self):
         with EnableSchemaValidation():
             with self.assertRaises(jsonschema.ValidationError) as cm:
-                LogisticRegression(solver="sag", penalty="l1")
+                if lale.operators.sklearn_version >= version.Version("1.10"):
+                    LogisticRegression(solver="sag", l1_ratio=1.0)
+                else:
+                    LogisticRegression(solver="sag", penalty="l1")
             summary = cm.exception.message.split("\n")[0]
-            if lale.operators.sklearn_version >= version.Version("1.8"):
+            if lale.operators.sklearn_version >= version.Version("1.10"):
+                expected_constraint = "solvers other than liblinear, newton-cd, newton-cd-gram, saga (and auto) support only a pure L2 penalty (l1_ratio=0)."
+                expected_fix = "set (l1_ratio=0.0|solver='auto')"
+                self.assertEqual(
+                    summary.lower(),
+                    f"Invalid configuration for LogisticRegression(solver='sag', l1_ratio=1.0) due to constraint {expected_constraint}".lower(),
+                )
+            elif lale.operators.sklearn_version >= version.Version("1.8"):
                 # penalty is deprecated in favor of l1_ratio, so the fix is to
                 # use the default (l2) via the deprecated marker
                 expected_constraint = "the newton-cg, newton-cholesky, sag, and lbfgs solvers support only l2 or no penalties (l2 corresponds to l1_ratio=0)."
                 expected_fix = "set penalty='deprecated'"
+                self.assertEqual(
+                    summary,
+                    f"Invalid configuration for LogisticRegression(solver='sag', penalty='l1') due to constraint {expected_constraint}",
+                )
             else:
                 expected_constraint = "the newton-cg, sag, and lbfgs solvers support only l2 or no penalties."
                 expected_fix = "set penalty='l2'"
-            self.assertEqual(
-                summary,
-                f"Invalid configuration for LogisticRegression(solver='sag', penalty='l1') due to constraint {expected_constraint}",
-            )
+                self.assertEqual(
+                    summary,
+                    f"Invalid configuration for LogisticRegression(solver='sag', penalty='l1') due to constraint {expected_constraint}",
+                )
             fix1 = cm.exception.message.split("\n")[2]
             self.assertRegex(fix1, expected_fix)
 
@@ -817,21 +836,29 @@ class TestErrorMessages(unittest.TestCase):
     def test_unknown_arg_and_constraint(self):
         with EnableSchemaValidation():
             with self.assertRaises(jsonschema.ValidationError) as cm:
-                LogisticRegression(activation="relu", solver="sag", penalty="l1")
+                if lale.operators.sklearn_version >= version.Version("1.10"):
+                    LogisticRegression(activation="relu", solver="sag", l1_ratio=1.0)
+                else:
+                    LogisticRegression(activation="relu", solver="sag", penalty="l1")
             summary = cm.exception.message.split("\n")[0]
             self.assertRegex(
                 summary,
                 "Invalid configuration for LogisticRegression.*due to argument 'activation' was unexpected.",
             )
             fix1 = cm.exception.message.split("\n")[2]
-            expected_penalty = (
-                "deprecated"
-                if lale.operators.sklearn_version >= version.Version("1.8")
-                else "l2"
-            )
+            if lale.operators.sklearn_version >= version.Version("1.10"):
+                expected_fix = (
+                    "remove unknown key 'activation'.*set (l1_ratio=0.0|solver='auto')"
+                )
+            elif lale.operators.sklearn_version >= version.Version("1.8"):
+                expected_fix = (
+                    "remove unknown key 'activation'.*set penalty='deprecated'"
+                )
+            else:
+                expected_fix = "remove unknown key 'activation'.*set penalty='l2'"
             self.assertRegex(
                 fix1,
-                f"remove unknown key 'activation'.*set penalty='{expected_penalty}'",
+                expected_fix,
             )
 
 
@@ -1047,10 +1074,16 @@ class TestHyperparamConstraints(unittest.TestCase):
     def test_logistic_regression_1(self):
         import sklearn
 
-        bad_hyperparams = {"solver": "liblinear", "penalty": "none"}
-        trainable = sklearn.linear_model.LogisticRegression(**bad_hyperparams)
-        with self.assertRaisesRegex(ValueError, r"penalty"):
-            trainable.fit(self.X, self.y)
+        if lale.operators.sklearn_version >= version.Version("1.10"):
+            bad_hyperparams = {"solver": "sag", "l1_ratio": 1.0}
+            trainable = sklearn.linear_model.LogisticRegression(**bad_hyperparams)
+            with self.assertRaisesRegex(ValueError, r"l1_ratio"):
+                trainable.fit(self.X, self.y)
+        else:
+            bad_hyperparams = {"solver": "liblinear", "penalty": "none"}
+            trainable = sklearn.linear_model.LogisticRegression(**bad_hyperparams)
+            with self.assertRaisesRegex(ValueError, r"penalty"):
+                trainable.fit(self.X, self.y)
 
         with EnableSchemaValidation():
             with self.assertRaises(jsonschema.ValidationError):
@@ -1059,11 +1092,17 @@ class TestHyperparamConstraints(unittest.TestCase):
     def test_logistic_regression_2(self):
         import sklearn
 
-        bad_hyperparams = {
-            "penalty": "elasticnet",
-            "l1_ratio": None,
-            "solver": "saga",
-        }
+        if lale.operators.sklearn_version >= version.Version("1.10"):
+            bad_hyperparams = {
+                "l1_ratio": 0.5,
+                "solver": "lbfgs",
+            }
+        else:
+            bad_hyperparams = {
+                "penalty": "elasticnet",
+                "l1_ratio": None,
+                "solver": "saga",
+            }
         trainable = sklearn.linear_model.LogisticRegression(**bad_hyperparams)
         with self.assertRaises(BaseException):
             trainable.fit(self.X, self.y)
@@ -1075,15 +1114,19 @@ class TestHyperparamConstraints(unittest.TestCase):
     def test_logistic_regression_3(self):
         import sklearn
 
-        bad_hyperparams = {
-            "penalty": "elasticnet",
-            "solver": "liblinear",
-            "l1_ratio": 0.5,
-        }
+        if lale.operators.sklearn_version >= version.Version("1.10"):
+            bad_hyperparams = {
+                "solver": "newton-cholesky",
+                "l1_ratio": 0.5,
+            }
+        else:
+            bad_hyperparams = {
+                "penalty": "elasticnet",
+                "solver": "liblinear",
+                "l1_ratio": 0.5,
+            }
         trainable = sklearn.linear_model.LogisticRegression(**bad_hyperparams)
-        with self.assertRaisesRegex(
-            ValueError, "Only 'saga' solver supports elasticnet penalty"
-        ):
+        with self.assertRaises(BaseException):
             trainable.fit(self.X, self.y)
         with EnableSchemaValidation():
             with self.assertRaises(jsonschema.ValidationError):

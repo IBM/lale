@@ -587,7 +587,7 @@ class TestFreeze(unittest.TestCase):
         from lale.lib.sklearn import LogisticRegression
 
         liquid = LogisticRegression(C=0.1, solver="liblinear")
-        self.assertIn("dual", liquid.free_hyperparams())
+        self.assertIn("tol", liquid.free_hyperparams())
         self.assertFalse(liquid.is_frozen_trainable())
         liquid_grid = get_grid_search_parameter_grids(liquid)
         # the grid may be split into several dicts or be a single dict, so count points

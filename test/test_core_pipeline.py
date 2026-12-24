@@ -47,6 +47,9 @@ from lale.lib.xgboost import XGBClassifier
 
 try:
     from lale.lib.sklearn import PassiveAggressiveClassifier
+
+    if PassiveAggressiveClassifier is None:
+        raise ImportError
 except ImportError:
     # removed in scikit-learn 1.10; any other classifier works for these tests
     from lale.lib.sklearn import Perceptron as PassiveAggressiveClassifier
