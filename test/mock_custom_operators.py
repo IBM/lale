@@ -14,6 +14,7 @@
 
 import numpy as np
 import sklearn.linear_model
+from packaging import version
 
 import lale.operators
 
@@ -131,9 +132,15 @@ class _MyLRImpl:
 
     def fit(self, X, y):
         result = _MyLRImpl(self.penalty, self.solver, self.C)
-        result._wrapped_model = sklearn.linear_model.LogisticRegression(
-            penalty=self.penalty, solver=self.solver, C=self.C
-        )
+        if lale.operators.sklearn_version >= version.Version("1.10"):
+            kwargs = {"solver": self.solver, "C": self.C}
+            if self.penalty == "l1":
+                kwargs["l1_ratio"] = 1.0
+            result._wrapped_model = sklearn.linear_model.LogisticRegression(**kwargs)
+        else:
+            result._wrapped_model = sklearn.linear_model.LogisticRegression(
+                penalty=self.penalty, solver=self.solver, C=self.C
+            )
         result._wrapped_model.fit(X, y)
         return result
 

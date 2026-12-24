@@ -90,3 +90,35 @@ Monotonicity constraints are not supported for:
 multioutput regressions (i.e. when n_outputs > 1),
 
 regressions trained on data with missing values.""")
+
+schema_categorical_features = {
+    "anyOf": [
+        {
+            "enum": ["from_dtype"],
+            "description": "Categorical features are determined based on their dtype.",
+        },
+        {
+            "type": "array",
+            "items": {"type": "integer"},
+            "description": "Array-like of integer feature indices.",
+        },
+        {
+            "type": "array",
+            "items": {"type": "boolean"},
+            "description": "Array-like boolean mask.",
+        },
+        {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": "Array-like of string feature names.",
+        },
+        {
+            "laleType": "slice",
+            "forOptimizer": False,
+            "description": "Slice specifying the features.",
+        },
+        {"enum": [None], "description": "No categorical features."},
+    ],
+    "default": None,
+    "description": "Specifies which features are categorical.",
+}

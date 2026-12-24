@@ -18,7 +18,10 @@ from packaging import version
 
 import lale.docstrings
 import lale.operators
-from lale.lib.sklearn._common_schemas import schema_monotonic_cst_regressor
+from lale.lib.sklearn._common_schemas import (
+    schema_categorical_features,
+    schema_monotonic_cst_regressor,
+)
 
 _hyperparams_schema = {
     "description": "A decision tree regressor.",
@@ -430,6 +433,11 @@ if lale.operators.sklearn_version >= version.Version("1.11"):
             "default": "squared_error",
         },
         set_as_available=True,
+    )
+
+if lale.operators.sklearn_version >= version.Version("1.10"):
+    DecisionTreeRegressor = DecisionTreeRegressor.customize_schema(
+        categorical_features=schema_categorical_features, set_as_available=True
     )
 
 lale.docstrings.set_docstrings(DecisionTreeRegressor)

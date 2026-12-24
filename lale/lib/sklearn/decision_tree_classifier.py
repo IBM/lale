@@ -18,7 +18,10 @@ from packaging import version
 
 import lale.docstrings
 import lale.operators
-from lale.lib.sklearn._common_schemas import schema_monotonic_cst_classifier
+from lale.lib.sklearn._common_schemas import (
+    schema_categorical_features,
+    schema_monotonic_cst_classifier,
+)
 
 _hyperparams_schema = {
     "description": "A decision tree classifier.",
@@ -394,6 +397,11 @@ if lale.operators.sklearn_version >= version.Version("1.3"):
 if lale.operators.sklearn_version >= version.Version("1.4"):
     DecisionTreeClassifier = DecisionTreeClassifier.customize_schema(
         monotonic_cst=schema_monotonic_cst_classifier, set_as_available=True
+    )
+
+if lale.operators.sklearn_version >= version.Version("1.10"):
+    DecisionTreeClassifier = DecisionTreeClassifier.customize_schema(
+        categorical_features=schema_categorical_features, set_as_available=True
     )
 
 lale.docstrings.set_docstrings(DecisionTreeClassifier)

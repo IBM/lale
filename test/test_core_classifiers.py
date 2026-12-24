@@ -17,10 +17,12 @@ import warnings
 from test import EnableSchemaValidation
 
 import jsonschema
+from packaging import version
 from sklearn.datasets import load_iris
 
 import lale.lib.lale
 import lale.lib.sklearn
+import lale.operators
 import lale.type_checking
 from lale.helpers import with_fixed_estimator_name
 from lale.lib.lale import NoOp
@@ -158,7 +160,10 @@ classifiers = [
     "lale.lib.sklearn.IsolationForest",
     "lale.lib.sklearn.KMeans",
 ]
-if hasattr(lale.lib.sklearn, "PassiveAggressiveClassifier"):
+if (
+    hasattr(lale.lib.sklearn, "PassiveAggressiveClassifier")
+    and lale.lib.sklearn.PassiveAggressiveClassifier is not None
+):
     # removed in scikit-learn 1.10
     classifiers.append("lale.lib.sklearn.PassiveAggressiveClassifier")
 for clf_to_test in classifiers:
@@ -485,10 +490,12 @@ class TestSpuriousSideConstraintsClassification(unittest.TestCase):
         reg.fit(self.X_train, self.y_train)
 
     @unittest.skipUnless(
-        hasattr(lale.lib.sklearn, "PassiveAggressiveClassifier"),
+        hasattr(lale.lib.sklearn, "PassiveAggressiveClassifier")
+        and lale.lib.sklearn.PassiveAggressiveClassifier is not None,
         "PassiveAggressiveClassifier was removed in scikit-learn 1.10",
     )
     def test_passive_aggressive_classifier(self):
+        assert lale.lib.sklearn.PassiveAggressiveClassifier is not None
         reg = lale.lib.sklearn.PassiveAggressiveClassifier(
             validation_fraction=0.4, early_stopping=False
         )
@@ -550,38 +557,61 @@ class TestKNeighborsClassifier(unittest.TestCase):
 
 class TestLogisticRegression(unittest.TestCase):
     def test_hyperparam_keyword_enum(self):
-        _ = LogisticRegression(
-            LogisticRegression.enum.penalty.l1,
-            C=0.1,
-            solver=LogisticRegression.enum.solver.saga,
-        )
+        if lale.operators.sklearn_version >= version.Version("1.10"):
+            _ = LogisticRegression(
+                l1_ratio=1.0,
+                alpha=10.0,
+                solver=LogisticRegression.enum.solver.saga,
+            )
+        else:
+            _ = LogisticRegression(
+                LogisticRegression.enum.penalty.l1,
+                C=0.1,
+                solver=LogisticRegression.enum.solver.saga,
+            )
 
     def test_hyperparam_exclusive_min(self):
         with EnableSchemaValidation():
             with self.assertRaises(jsonschema.ValidationError):
-                _ = LogisticRegression(LogisticRegression.enum.penalty.l1, C=0.0)
+                if lale.operators.sklearn_version >= version.Version("1.10"):
+                    _ = LogisticRegression(l1_ratio=1.0, alpha=-1.0)
+                else:
+                    _ = LogisticRegression(LogisticRegression.enum.penalty.l1, C=0.0)
 
     def test_hyperparam_penalty_solver_dependence(self):
         with EnableSchemaValidation():
             with self.assertRaises(jsonschema.ValidationError):
-                _ = LogisticRegression(
-                    LogisticRegression.enum.penalty.l1,
-                    LogisticRegression.enum.solver.newton_cg,
-                )
+                if lale.operators.sklearn_version >= version.Version("1.10"):
+                    _ = LogisticRegression(
+                        l1_ratio=1.0,
+                        solver=LogisticRegression.enum.solver.newton_cg,
+                    )
+                else:
+                    _ = LogisticRegression(
+                        LogisticRegression.enum.penalty.l1,
+                        LogisticRegression.enum.solver.newton_cg,
+                    )
 
     def test_hyperparam_dual_penalty_solver_dependence(self):
         with EnableSchemaValidation():
             with self.assertRaises(jsonschema.ValidationError):
-                _ = LogisticRegression(
-                    LogisticRegression.enum.penalty.l2,
-                    LogisticRegression.enum.solver.sag,
-                    dual=True,
-                )
+                if lale.operators.sklearn_version >= version.Version("1.10"):
+                    _ = LogisticRegression(
+                        l1_ratio=0.0,
+                        solver=LogisticRegression.enum.solver.sag,
+                        dual=True,
+                    )
+                else:
+                    _ = LogisticRegression(
+                        LogisticRegression.enum.penalty.l2,
+                        LogisticRegression.enum.solver.sag,
+                        dual=True,
+                    )
 
     def test_sample_weight(self):
         import numpy as np
 
-        trainable_lr = LogisticRegression(n_jobs=1)
+        trainable_lr = LogisticRegression(max_iter=100)
         iris = load_iris()
         trained_lr = trainable_lr.fit(
             iris.data, iris.target, sample_weight=np.arange(len(iris.target))
@@ -591,7 +621,7 @@ class TestLogisticRegression(unittest.TestCase):
     def test_predict_proba(self):
         import numpy as np
 
-        trainable_lr = LogisticRegression(n_jobs=1)
+        trainable_lr = LogisticRegression(max_iter=100)
         iris = load_iris()
         trained_lr = trainable_lr.fit(
             iris.data, iris.target, sample_weight=np.arange(len(iris.target))
@@ -603,7 +633,7 @@ class TestLogisticRegression(unittest.TestCase):
     def test_decision_function(self):
         import numpy as np
 
-        trainable_lr = LogisticRegression(n_jobs=1)
+        trainable_lr = LogisticRegression(max_iter=100)
         iris = load_iris()
         trained_lr = trainable_lr.fit(
             iris.data, iris.target, sample_weight=np.arange(len(iris.target))
@@ -615,7 +645,10 @@ class TestLogisticRegression(unittest.TestCase):
         from sklearn.model_selection import GridSearchCV
 
         lr = LogisticRegression()
-        parameters = {"solver": ("liblinear", "lbfgs"), "penalty": ["l2"]}
+        if lale.operators.sklearn_version >= version.Version("1.10"):
+            parameters = {"solver": ("lbfgs", "newton-cg"), "l1_ratio": [0.0]}
+        else:
+            parameters = {"solver": ("liblinear", "lbfgs"), "penalty": ["l2"]}
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             clf = GridSearchCV(
@@ -634,7 +667,16 @@ class TestLogisticRegression(unittest.TestCase):
         ranges, _cat_idx = lr.get_param_ranges()
         # specify parameters and distributions to sample from
         # the loguniform distribution needs to be taken care of properly
-        param_dist = {"solver": ranges["solver"], "C": uniform(0.03125, np.log(32768))}
+        if lale.operators.sklearn_version >= version.Version("1.10"):
+            param_dist = {
+                "solver": ranges["solver"],
+                "alpha": uniform(0.03125, np.log(32768)),
+            }
+        else:
+            param_dist = {
+                "solver": ranges["solver"],
+                "C": uniform(0.03125, np.log(32768)),
+            }
         # run randomized search
         n_iter_search = 5
         with warnings.catch_warnings():
@@ -657,7 +699,10 @@ class TestLogisticRegression(unittest.TestCase):
         X, y = iris.data, iris.target
         lr = LogisticRegression()
         trained = lr.fit(X, y)
-        parameters = {"solver": ("liblinear", "lbfgs"), "penalty": ["l2"]}
+        if lale.operators.sklearn_version >= version.Version("1.10"):
+            parameters = {"solver": ("lbfgs", "newton-cg"), "l1_ratio": [0.0]}
+        else:
+            parameters = {"solver": ("liblinear", "lbfgs"), "penalty": ["l2"]}
 
         _ = GridSearchCV(trained, parameters, cv=5, scoring=make_scorer(accuracy_score))
 

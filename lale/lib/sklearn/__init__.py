@@ -240,6 +240,8 @@ if sklearn_version < version.Version("1.10"):
     from .passive_aggressive_classifier import (
         PassiveAggressiveClassifier as PassiveAggressiveClassifier,
     )
+else:
+    PassiveAggressiveClassifier = None  # type: ignore
 
 if sklearn_version >= version.Version("0.21"):
     from .stacking_classifier import StackingClassifier as StackingClassifier

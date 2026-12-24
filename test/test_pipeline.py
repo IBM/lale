@@ -16,6 +16,7 @@ import random
 import unittest
 import warnings
 
+from packaging import version
 from sklearn.datasets import load_iris
 from sklearn.metrics import accuracy_score, make_scorer
 from sklearn.model_selection import train_test_split
@@ -23,11 +24,20 @@ from sklearn.neural_network import MLPClassifier as SkMLPClassifier
 from sklearn.pipeline import Pipeline as SkPipeline
 from sklearn.preprocessing import MinMaxScaler as SkMinMaxScaler
 
+import lale.operators
 from lale.lib.lale import Batching, Hyperopt, NoOp
 from lale.lib.sklearn import PCA, LogisticRegression, Nystroem
 from lale.search.lale_grid_search_cv import get_grid_search_parameter_grids
 
+try:
+    import torch  # type: ignore # noqa: F401
 
+    torch_installed = True
+except ImportError:
+    torch_installed = False
+
+
+@unittest.skipUnless(torch_installed, "PyTorch is not installed")
 class TestBatching(unittest.TestCase):
     def setUp(self):
         data = load_iris()
@@ -228,7 +238,10 @@ class TestPipeline(unittest.TestCase):
         scikit_pipeline = SkPipeline(
             [("nystroem", Nystroem()), ("lr", LogisticRegression())]
         )
-        parameters = {"lr__solver": ("liblinear", "lbfgs"), "lr__penalty": ["l2"]}
+        if lale.operators.sklearn_version >= version.Version("1.10"):
+            parameters = {"lr__solver": ("lbfgs", "newton-cg"), "lr__l1_ratio": [0.0]}
+        else:
+            parameters = {"lr__solver": ("liblinear", "lbfgs"), "lr__penalty": ["l2"]}
         clf = GridSearchCV(
             scikit_pipeline, parameters, cv=2, scoring=make_scorer(accuracy_score)
         )
@@ -279,6 +292,7 @@ class TestPipeline(unittest.TestCase):
             _ = clf.predict(iris.data)
 
 
+@unittest.skipUnless(torch_installed, "PyTorch is not installed")
 class TestBatching2(unittest.TestCase):
     def setUp(self):
         data = load_iris()

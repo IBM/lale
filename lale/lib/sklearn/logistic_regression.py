@@ -897,12 +897,16 @@ if lale.operators.sklearn_version >= version.Version("1.10"):
                             "type": "object",
                             "properties": {
                                 "solver": {
-                                    "enum": [
-                                        "auto",
-                                        "liblinear",
-                                        "newton-cd",
-                                        "newton-cd-gram",
-                                        "saga",
+                                    "anyOf": [
+                                        {
+                                            "enum": [
+                                                "auto",
+                                                "newton-cd",
+                                                "newton-cd-gram",
+                                                "saga",
+                                            ]
+                                        },
+                                        {"enum": ["liblinear"], "forOptimizer": False},
                                     ]
                                 }
                             },

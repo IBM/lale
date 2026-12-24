@@ -189,4 +189,17 @@ if sklearn_version >= version.Version("1.3"):
         set_as_available=True,
     )
 
+if sklearn_version >= version.Version("1.10"):
+    GaussianProcessRegressor = GaussianProcessRegressor.customize_schema(
+        n_jobs={
+            "anyOf": [
+                {"type": "integer"},
+                {"enum": [None]},
+            ],
+            "default": None,
+            "description": "The number of jobs to use for the computation.",
+        },
+        set_as_available=True,
+    )
+
 set_docstrings(GaussianProcessRegressor)
