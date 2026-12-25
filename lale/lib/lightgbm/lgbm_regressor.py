@@ -323,7 +323,15 @@ _input_fit_schema = {
         "group": {"default": None, "description": "Group data of training data."},
         "eval_set": {
             "default": None,
-            "description": "A list of (X, y) tuple pairs to use as validation sets.",
+            "description": "A list of (X, y) tuple pairs to use as validation sets. Deprecated as of lightgbm 4.7.0, use eval_X and eval_y instead.",
+        },
+        "eval_X": {
+            "default": None,
+            "description": "Features of the validation set(s), or a tuple of such inputs. Requires lightgbm 4.7.0 or later.",
+        },
+        "eval_y": {
+            "default": None,
+            "description": "Labels of the validation set(s), or a tuple of such inputs. Requires lightgbm 4.7.0 or later.",
         },
         "eval_names": {"default": None, "description": "Names of eval_set."},
         "eval_sample_weight": {"default": None, "description": "Weights of eval data."},
@@ -453,6 +461,13 @@ if lightgbm_installed:
                 "anyOf": [{"enum": ["warn"]}, {"type": "boolean"}],
                 "default": "warn",
             },
+            set_as_available=True,
+        )
+
+    if lightgbm_version >= version.Version("4.0.0"):
+        # https://lightgbm.readthedocs.io/en/latest/pythonapi/lightgbm.LGBMRegressor.html
+        LGBMRegressor = LGBMRegressor.customize_schema(
+            silent=None,
             set_as_available=True,
         )
 

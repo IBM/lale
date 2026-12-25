@@ -16,7 +16,7 @@ typing-extensions
 # subset of setup.py -> extras_require -> full
 # mystic
 xgboost
-lightgbm<4.7.0
+lightgbm<4.8.0
 liac-arff>=2.4.0
 imbalanced-learn
 # smac<=0.10.0 removed: pyrfr (a smac dependency) fails to compile with
