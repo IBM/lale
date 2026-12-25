@@ -914,7 +914,9 @@ class TestHigherOrderOperators(unittest.TestCase):
     def setUp(self):
         data = load_iris()
         X, y = data.data, data.target
-        self.X_train, self.X_test, self.y_train, self.y_test = train_test_split(X, y)
+        self.X_train, self.X_test, self.y_train, self.y_test = train_test_split(
+            X, y, random_state=42, stratify=y
+        )
 
     def test_ada_boost(self):
         from lale.lib.sklearn import AdaBoostClassifier, DecisionTreeClassifier
@@ -923,7 +925,7 @@ class TestHigherOrderOperators(unittest.TestCase):
             **with_fixed_estimator_name(estimator=DecisionTreeClassifier())
         )
         trained = clf.auto_configure(
-            self.X_train, self.y_train, optimizer=Hyperopt, max_evals=1
+            self.X_train, self.y_train, optimizer=Hyperopt, max_evals=3, cv=3
         )
 
         est_name = get_sklearn_estimator_name()
@@ -940,7 +942,7 @@ class TestHigherOrderOperators(unittest.TestCase):
             **with_fixed_estimator_name(estimator=NoOp >> DecisionTreeClassifier())
         )
         trained = clf.auto_configure(
-            self.X_train, self.y_train, optimizer=Hyperopt, max_evals=1
+            self.X_train, self.y_train, optimizer=Hyperopt, max_evals=3, cv=3
         )
 
         est_name = get_sklearn_estimator_name()
@@ -967,14 +969,14 @@ class TestHigherOrderOperators(unittest.TestCase):
         from sklearn.datasets import load_diabetes
 
         X, y = load_diabetes(return_X_y=True)
-        X_train, _X_test, y_train, _y_test = train_test_split(X, y)
+        X_train, _X_test, y_train, _y_test = train_test_split(X, y, random_state=42)
         from lale.lib.sklearn import AdaBoostRegressor, DecisionTreeRegressor
 
         reg = AdaBoostRegressor(
             **with_fixed_estimator_name(estimator=DecisionTreeRegressor())
         )
         trained = reg.auto_configure(
-            X_train, y_train, optimizer=Hyperopt, max_evals=1, scoring="r2"
+            X_train, y_train, optimizer=Hyperopt, max_evals=3, cv=3, scoring="r2"
         )
 
         est_name = get_sklearn_estimator_name()
@@ -988,14 +990,14 @@ class TestHigherOrderOperators(unittest.TestCase):
         from sklearn.datasets import load_diabetes
 
         X, y = load_diabetes(return_X_y=True)
-        X_train, _X_test, y_train, _y_test = train_test_split(X, y)
+        X_train, _X_test, y_train, _y_test = train_test_split(X, y, random_state=42)
         from lale.lib.sklearn import AdaBoostRegressor, DecisionTreeRegressor
 
         reg = AdaBoostRegressor(
             **with_fixed_estimator_name(estimator=NoOp >> DecisionTreeRegressor())
         )
         trained = reg.auto_configure(
-            X_train, y_train, optimizer=Hyperopt, max_evals=1, scoring="r2"
+            X_train, y_train, optimizer=Hyperopt, max_evals=3, cv=3, scoring="r2"
         )
 
         est_name = get_sklearn_estimator_name()
