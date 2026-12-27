@@ -1006,4 +1006,28 @@ if xgboost_version is not None and xgboost_version >= version.Version("3.4"):
         set_as_available=True,
     )
 
+if xgboost_version is not None and xgboost_version >= version.Version("3.5"):
+    XGBClassifier = XGBClassifier.customize_schema(
+        eval_metric={
+            "description": "Metric used for monitoring the training result and early stopping.",
+            "anyOf": [
+                {"type": "string"},
+                {"laleType": "callable", "forOptimizer": False},
+                {
+                    "type": "array",
+                    "items": {
+                        "anyOf": [
+                            {"type": "string"},
+                            {"laleType": "callable", "forOptimizer": False},
+                        ]
+                    },
+                    "forOptimizer": False,
+                },
+                {"enum": [None]},
+            ],
+            "default": None,
+        },
+        set_as_available=True,
+    )
+
 lale.docstrings.set_docstrings(XGBClassifier)

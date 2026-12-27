@@ -958,5 +958,54 @@ if xgboost_version is not None and xgboost_version >= version.Version("3.4"):
         set_as_available=True,
     )
 
+if xgboost_version is not None and xgboost_version >= version.Version("3.5"):
+    XGBRegressor = XGBRegressor.customize_schema(
+        objective=lale.schemas.JSON(
+            {
+                "description": "Specify the learning task and the corresponding learning objective or a custom objective function to be used.",
+                "anyOf": [
+                    {
+                        "enum": [
+                            "reg:squarederror",
+                            "reg:squaredlogerror",
+                            "reg:squaredlog1perror",
+                            "reg:logistic",
+                            "reg:pseudohubererror",
+                            "reg:absoluteerror",
+                            "reg:quantileerror",
+                            "reg:gamma",
+                            "reg:tweedie",
+                            "reg:expectileerror",
+                            "reg:normal",
+                            "reg:linear",
+                        ]
+                    },
+                    {"laleType": "callable", "forOptimizer": False},
+                ],
+                "default": "reg:squarederror",
+            }
+        ),
+        eval_metric={
+            "description": "Metric used for monitoring the training result and early stopping.",
+            "anyOf": [
+                {"type": "string"},
+                {"laleType": "callable", "forOptimizer": False},
+                {
+                    "type": "array",
+                    "items": {
+                        "anyOf": [
+                            {"type": "string"},
+                            {"laleType": "callable", "forOptimizer": False},
+                        ]
+                    },
+                    "forOptimizer": False,
+                },
+                {"enum": [None]},
+            ],
+            "default": None,
+        },
+        set_as_available=True,
+    )
+
 
 lale.docstrings.set_docstrings(XGBRegressor)
