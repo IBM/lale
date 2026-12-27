@@ -988,4 +988,22 @@ if xgboost_version is not None and xgboost_version >= version.Version("2.1.0"):
         set_as_available=True,
     )
 
+if xgboost_version is not None and xgboost_version >= version.Version("3.4"):
+    XGBClassifier = XGBClassifier.customize_schema(
+        enable_categorical={
+            "type": "boolean",
+            "description": "Enable categorical feature support.",
+            "default": True,
+        },
+        feature_weights={
+            "description": "Weight for each feature, defines the probability of each feature being selected when colsample is being used.",
+            "anyOf": [
+                {"type": "array", "items": {"type": "number"}},
+                {"enum": [None]},
+            ],
+            "default": None,
+        },
+        set_as_available=True,
+    )
+
 lale.docstrings.set_docstrings(XGBClassifier)
