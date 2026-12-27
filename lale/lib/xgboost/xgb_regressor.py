@@ -917,5 +917,46 @@ if xgboost_version is not None and xgboost_version >= version.Version("2.1.0"):
         set_as_available=True,
     )
 
+if xgboost_version is not None and xgboost_version >= version.Version("3.4"):
+    XGBRegressor = XGBRegressor.customize_schema(
+        enable_categorical={
+            "type": "boolean",
+            "description": "Enable categorical feature support.",
+            "default": True,
+        },
+        feature_weights={
+            "description": "Weight for each feature, defines the probability of each feature being selected when colsample is being used.",
+            "anyOf": [
+                {"type": "array", "items": {"type": "number"}},
+                {"enum": [None]},
+            ],
+            "default": None,
+        },
+        objective=lale.schemas.JSON(
+            {
+                "description": "Specify the learning task and the corresponding learning objective or a custom objective function to be used.",
+                "anyOf": [
+                    {
+                        "enum": [
+                            "reg:squarederror",
+                            "reg:squaredlogerror",
+                            "reg:logistic",
+                            "reg:pseudohubererror",
+                            "reg:absoluteerror",
+                            "reg:quantileerror",
+                            "reg:gamma",
+                            "reg:tweedie",
+                            "reg:expectileerror",
+                            "reg:linear",
+                        ]
+                    },
+                    {"laleType": "callable", "forOptimizer": False},
+                ],
+                "default": "reg:squarederror",
+            }
+        ),
+        set_as_available=True,
+    )
+
 
 lale.docstrings.set_docstrings(XGBRegressor)

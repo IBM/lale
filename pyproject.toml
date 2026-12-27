@@ -61,7 +61,7 @@ Homepage = "https://github.com/IBM/lale"
 full = [
   "mystic",
   "graphviz",
-  "xgboost<3.4.0",
+  "xgboost<3.5.0",
   "lightgbm<4.8.0",
   "snapml>=1.7.0rc3,<1.18.0; python_version < '3.13'",
   "liac-arff>=2.4.0",
