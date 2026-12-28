@@ -112,7 +112,7 @@ tutorial = [
   "ipython<8.8.0",
   "jupyter",
   "graphviz",
-  "xgboost<3.1.0",
+  "xgboost<3.6.0",
   "imbalanced-learn",
   "liac-arff>=2.4.0",
   "aif360>=0.5.0",
