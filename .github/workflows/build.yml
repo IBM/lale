@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ['3.11', '3.12', '3.13', '3.14']
+        python-version: ['3.11', '3.12', '3.13', '3.14', '3.15']
 
     steps:
     - uses: actions/checkout@v6
@@ -133,7 +133,7 @@ jobs:
         - test/test_autogen_lib.py
         - test/test_relational.py
         - test/test_category_encoders.py
-        python-version: ['3.14']
+        python-version: ['3.15']
         setup-target: ['.[full,test]']
         include:
         - test-case: test/test_core_misc.py
@@ -147,6 +147,9 @@ jobs:
           setup-target: '.[full,test]'
         - test-case: test/test_core_misc.py
           python-version: '3.14'
+          setup-target: '.[full,test]'
+        - test-case: test/test_core_misc.py
+          python-version: '3.15'
           setup-target: '.[full,test]'
         - test-case: test/test_autogen_lib.py
           python-version: '3.11'
@@ -225,7 +228,7 @@ jobs:
         - test/test_pipeline.py
         - test/test_relational.py
         - test/test_category_encoders.py
-        python-version: ['3.11', '3.12', '3.13', '3.14']
+        python-version: ['3.11', '3.12', '3.13', '3.14', '3.15']
         setup-target: ['.[full,test]']
         include:
         - test-case: test/test_core_transformers.py
@@ -239,6 +242,9 @@ jobs:
           setup-target: '.[full,test]'
         - test-case: test/test_core_transformers.py
           python-version: '3.14'
+          setup-target: '.[full,test]'
+        - test-case: test/test_core_transformers.py
+          python-version: '3.15'
           setup-target: '.[full,test]'
         - test-case: test/test_autogen_lib.py
           python-version: '3.11'
@@ -308,7 +314,7 @@ jobs:
         - test/test_core_classifiers.py
         - test/test_core_regressors.py
         - test/test_core_transformers.py
-        python-version: ['3.11', '3.12', '3.13', '3.14']
+        python-version: ['3.11', '3.12', '3.13', '3.14', '3.15']
         setup-target: ['.']
     steps:
     - uses: actions/checkout@v6

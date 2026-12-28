@@ -877,7 +877,7 @@ def append_batch(data, batch_data):
     elif isinstance(data, (pd.Series, pd.DataFrame)):
         return pd.concat([data, batch_data], axis=0)
     try:
-        import h5py
+        import h5py  # pyright: ignore[reportMissingImports]
 
         if isinstance(data, h5py.File):
             if isinstance(batch_data, tuple):
@@ -929,7 +929,6 @@ def create_data_loader(
     from torch.utils.data import DataLoader, Dataset, TensorDataset
 
     from lale.util.batch_data_dictionary_dataset import BatchDataDict
-    from lale.util.hdf5_to_torch_dataset import HDF5TorchDataset
     from lale.util.numpy_torch_dataset import NumpyTorchDataset, numpy_collate_fn
     from lale.util.pandas_torch_dataset import PandasTorchDataset, pandas_collate_fn
 
@@ -957,6 +956,9 @@ def create_data_loader(
         dataset = NumpyTorchDataset(X, y)
         collate_fn = numpy_collate_fn
     elif isinstance(X, str):  # Assume that this is path to hdf5 file
+        # imported lazily since it requires h5py, which is optional
+        from lale.util.hdf5_to_torch_dataset import HDF5TorchDataset
+
         dataset = HDF5TorchDataset(X)
     elif isinstance(X, BatchDataDict):
         dataset = X
@@ -1009,7 +1011,7 @@ def write_batch_output_to_file(
     if file_obj is None and file_path is None:
         raise ValueError("Only one of the file object or file path can be None.")
     if file_obj is None:
-        import h5py
+        import h5py  # pyright: ignore[reportMissingImports]
 
         file_obj = h5py.File(file_path, "w")
         # estimate the size of the dataset based on the first batch output size

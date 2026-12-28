@@ -25,6 +25,8 @@ import warnings as _warnings
 from copy import deepcopy
 from typing import Any, Dict, Literal, Optional, Union, overload
 
+import numpy as np
+
 with _warnings.catch_warnings():
     _warnings.simplefilter("ignore", DeprecationWarning)
     _ast_Num = getattr(ast, "Num", None)
@@ -454,12 +456,21 @@ def recent_gap_to_cutoff(series: Expr, cutoff: Expr, age: int) -> Expr:
     return _make_call_expr("recent_gap_to_cutoff", series, cutoff, age)
 
 
+def _to_python_scalar(v: Any) -> Any:
+    # numpy >= 2 prints scalars as e.g. `np.int64(1)`, which is not a literal
+    # that ast.literal_eval can parse; numpy < 2 printed them as plain `1`.
+    # Converting to native Python scalars gives the same output for all versions.
+    return v.item() if isinstance(v, np.generic) else v
+
+
 def replace(
     subject: Expr,
     old2new: Dict[Any, Any],
     handle_unknown: str = "identity",
     unknown_value=None,
 ) -> Expr:
+    old2new = {_to_python_scalar(k): _to_python_scalar(v) for k, v in old2new.items()}
+    unknown_value = _to_python_scalar(unknown_value)
     old2new_str = pprint.pformat(old2new)
     module_ast = ast.parse(old2new_str)
     old2new_ast = typing.cast(ast.Expr, module_ast.body[0])
