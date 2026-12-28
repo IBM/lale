@@ -284,7 +284,8 @@ class SchemaRange:
                     # self.minimum >= other.minimum
                     if (
                         other.maximum is None
-                        or self.maximum < other.maximum
+                        or self.maximum is not None
+                        and self.maximum < other.maximum
                         or (
                             self.maximum == other.maximum
                             and (not other.exclusive_maximum or self.exclusive_maximum)
