@@ -104,7 +104,7 @@ class SchemaRange:
             maximum = s.maximum
             if s.maximum is not None:
                 exclusive_maximum = exclusive_maximum or s.exclusive_maximum
-        elif s.maximum is not None and minimum == s.minimum:
+        elif s.maximum is not None and maximum == s.maximum:
             exclusive_maximum = exclusive_maximum or s.exclusive_maximum
 
         distribution = s.distribution
