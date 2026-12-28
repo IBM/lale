@@ -22,7 +22,7 @@ except ModuleNotFoundError as import_exc:
                                     pip install 'lale[full]'"""
     ) from import_exc
 try:
-    import h5py
+    import h5py  # pyright: ignore[reportMissingImports]
 except ModuleNotFoundError as import_exc:
     raise ModuleNotFoundError(
         """Your Python environment does not have h5py installed. You can install it with
