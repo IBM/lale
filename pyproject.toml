@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "lale"
 description = "Library for Semi-Automated Data Science"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 license = { text = "Apache License 2.0" }
 authors = [
   { name = "Guillaume Baudart" },
@@ -27,8 +27,6 @@ classifiers = [
   "Operating System :: Unix",
   "Programming Language :: Python",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.9",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",

@@ -52,7 +52,7 @@ class TestCategoryEncoders(unittest.TestCase):
 
     @unittest.skipUnless(
         is_cat_ok(),
-        "Unsupported combination of category encoder and scikit-learn.  Note that python 3.9 does not work",
+        "Unsupported combination of category encoder and scikit-learn.",
     )
     def test_hashing_encoder(self):
         (train_X, train_y), (test_X, _test_y) = self.creditg
@@ -66,7 +66,7 @@ class TestCategoryEncoders(unittest.TestCase):
 
     @unittest.skipUnless(
         is_cat_ok(),
-        "Unsupported combination of category encoder and scikit-learn.  Note that python 3.9 does not work",
+        "Unsupported combination of category encoder and scikit-learn.",
     )
     def test_target_encoder(self):
         (train_X, train_y), (test_X, _test_y) = self.creditg
