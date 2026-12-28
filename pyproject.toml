@@ -79,7 +79,7 @@ dev = ["pre-commit"]
 test = [
   "mystic",
   "joblib",
-  "ipython<8.8.0",
+  "ipython",
   "jupyter",
   "graphviz",
   "sphinx>=7.2.0",
@@ -109,7 +109,7 @@ autoai-fairness = [
   "BlackBoxAuditing",
 ]
 tutorial = [
-  "ipython<8.8.0",
+  "ipython",
   "jupyter",
   "graphviz",
   "xgboost<3.6.0",
