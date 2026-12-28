@@ -91,7 +91,6 @@ test = [
   "pyspark",
   "func_timeout",
   "category-encoders",
-  "pynisher==0.6.4",
 ]
 fairness = [
   "mystic",
