@@ -4,7 +4,7 @@ Installation
 Installing from PyPI
 ----------------------
 
-Lale is easy to install. Assuming you already have a Python 3.7+
+Lale is easy to install. Assuming you already have a Python 3.11+
 environment, all you need is the following:
 
 .. code:: Bash
@@ -14,10 +14,10 @@ environment, all you need is the following:
 This will install the **Lale Core** setup target, which includes many
 operators, pipelines, and search space generation targeting hyperopt
 and scikit-learn's GridSearchCV.  It has a smaller set of dependencies
-than the **Lale Full** setup target, which also includes search space
-generation for SMAC, support for loading OpenML datasets in ARFF
-format, and some deep-learning operators. You can install
-it as follows:
+than the **Lale Full** setup target, which also includes support for
+loading OpenML datasets in ARFF format, additional operators
+(for example, based on XGBoost, LightGBM, and PyTorch), and fairness
+toolkits. You can install it as follows:
 
 .. code:: Bash
 
@@ -29,9 +29,9 @@ Jupyter notebook.
 Installing from Source
 ----------------------
 
-As an alternative to installing Lale directly from the online github
-repository, you can also first clone the repository and then install
-Lale from your local clone. For the **Lale Core** setup target:
+As an alternative to installing Lale from PyPI, you can also first
+clone the repository from GitHub and then install Lale from your
+local clone. For the **Lale Core** setup target:
 
 .. code:: Bash
 
@@ -50,90 +50,73 @@ following in the ``lale`` directory:
 
 .. code:: Bash
 
-    export PYTHONPATH=`pwd`
-    python -m unittest test.test_core_classifiers.TestLogisticRegression
+    pytest test/test_core_classifiers.py -k TestLogisticRegression
 
-The output should look like::
-
-    Ran 20 tests in 105.201s
-    OK
+All of the selected tests should pass.
 
 
 Setting up the Environment
 --------------------------
 
-For the full functionality of Lale, you will need a Python 3.7+
-environment, as well as g++, graphviz, make, and swig. You can use
-Lale on Linux, Windows 10, or Mac OS X. Depending on your operating
-system, you can skip ahead to the appropriate section below.
+Lale requires Python 3.11 or newer. We recommend installing it in a
+virtual environment. Lale itself is pure Python and works on Linux,
+macOS, and Windows.
 
-On Windows 10
-~~~~~~~~~~~~~
+For some of its functionality, Lale relies on `Graphviz`_, which is
+a system package (not just a Python package). It is needed to
+visualize pipelines, for instance, with ``pipeline.visualize()``.
+Depending on your operating system, see the appropriate section below.
 
-First, you should enable the Windows Subsystem for Linux (WSL).
-At this point, you can continue with the instructions in section
-`On Ubuntu Linux`_.
+.. _`Graphviz`: https://graphviz.org/download/
 
-On Ubuntu Linux
-~~~~~~~~~~~~~~~
+On Linux
+~~~~~~~~
 
-Start by making sure your Ubuntu installation is up-to-date and check
-the version. In a command shell, type:
+On Ubuntu or Debian, install Graphviz and Python with its
+virtual environment support:
 
 .. code:: Bash
 
     sudo apt update
-    sudo apt upgrade
-    lsb_release -a
+    sudo apt install graphviz python3 python3-venv
 
-This should output something like "Description: Ubuntu 16.04.4 LTS".
-
-Also, make sure you have g++, make, graphviz, and swig
-installed. Otherwise, you can install them:
+Then create and activate a virtual environment, and continue with the
+`Installation`_ instructions at the top of this file:
 
 .. code:: Bash
 
-    sudo apt install g++
-    sudo apt install graphviz
-    sudo apt install make
-    sudo apt install swig
+    python3 -m venv ~/lale-venv
+    source ~/lale-venv/bin/activate
 
-Next, set up a Python virtual environment with Python 3.7.
+Make sure that ``python3 --version`` reports Python 3.11 or newer.
+If your distribution ships an older Python, install a newer one, for
+instance with `uv <https://docs.astral.sh/uv/>`_
+(``uv venv --python 3.12 ~/lale-venv``).
 
-.. code:: Bash
+On macOS
+~~~~~~~~
 
-    sudo add-apt-repository ppa:deadsnakes/ppa
-    sudo apt-get install python3.7
-    sudo apt-get install python3-virtualenv
-    sudo apt-get install python3.7-distutils
-    virtualenv -p /usr/bin/python3.7 ~/python3.7venv
-    source ~/python3.7venv/bin/activate
-
-At this point, you can continue with the Lale `Installation`_
-instructions at the top of this file.
-
-On Mac OS X
-~~~~~~~~~~~
-
-Assuming you already have a Python 3.7+ virtual environment, you will
-need to install swig using brew before you can install Lale.
-
-If you encounter any issues in installing SMAC:
-
-MacOS 10.14
+Assuming you already have a Python 3.11+ virtual environment,
+install Graphviz using `Homebrew <https://brew.sh/>`_ before you
+install Lale:
 
 .. code:: Bash
 
-    open /Library/Developer/CommandLineTools/Packages/macOS_SDK_headers_for_macOS_10.14.pkg
+    brew install graphviz
 
-Then
+On Windows
+~~~~~~~~~~
 
-.. code:: Bash
+You can install Python 3.11+ and `Graphviz`_ natively, and then
+continue with the `Installation`_ instructions at the top of this file.
+Alternatively, you can enable the Windows Subsystem for Linux (WSL)
+and continue with the instructions in section `On Linux`_.
 
-    export CPATH=/Library/Developer/CommandLineTools/usr/include/c++/v1
+Optional: SMAC
+~~~~~~~~~~~~~~
 
-MacOS 10.15 Catalina:
-
-.. code:: Bash
-
-    CFLAGS=-stdlib=libc++  pip install smac
+The optional ``lale.lib.lale.SMAC`` optimizer requires the ``smac``
+package, which is not installed by ``lale[full]``. It only works with
+older versions of SMAC (``pip install "smac<=0.10.0"``), which depend on
+``pyrfr`` and need a C++ compiler (``g++``) and ``swig`` to build, and
+which may not build with recent compilers or Python versions.
