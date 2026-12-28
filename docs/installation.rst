@@ -120,3 +120,14 @@ package, which is not installed by ``lale[full]``. It only works with
 older versions of SMAC (``pip install "smac<=0.10.0"``), which depend on
 ``pyrfr`` and need a C++ compiler (``g++``) and ``swig`` to build, and
 which may not build with recent compilers or Python versions.
+
+These older versions of SMAC also require an old version of
+``pynisher``, a package that SMAC uses to limit the resources of its
+runs. SMAC declares only ``pynisher>=0.4.1``, so pip installs the
+latest ``pynisher``. That release (1.0 or newer) removed
+the ``enforce_limits`` function that SMAC calls, so install a
+pre-1.0 version, such as ``pynisher==0.6.4``, together with SMAC:
+
+.. code:: Bash
+
+    pip install "smac<=0.10.0" "pynisher<1"
