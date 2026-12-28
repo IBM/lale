@@ -252,11 +252,10 @@ pipeline = LR(solver="saga", C=0.9)"""
     def test_import_as_2(self):
         from lale.lib.lale import NoOp
         from lale.lib.rasl import ConcatFeatures as Concat
-        from lale.lib.sklearn import PCA
+        from lale.lib.sklearn import PCA, Nystroem
         from lale.lib.sklearn import KNeighborsClassifier as KNN
         from lale.lib.sklearn import LogisticRegression as LR
         from lale.lib.sklearn import MinMaxScaler as Scaler
-        from lale.lib.sklearn import Nystroem
 
         pca = PCA(copy=False)
         lr = LR(solver="saga", C=0.9)

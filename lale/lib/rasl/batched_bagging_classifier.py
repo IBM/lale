@@ -68,7 +68,7 @@ class _BatchedBaggingClassifierImpl(
 
     def to_monoid(self, batch: Tuple[Any, Any]) -> _BatchedBaggingClassifierMonoid:
         X, y = batch
-        trainable = self._hyperparams["base_estimator"]
+        trainable: Any = self._hyperparams["base_estimator"]
         if isinstance(trainable, sklearn.base.BaseEstimator):
             trainable = sklearn.base.clone(trainable)
         if inspect.isclass(trainable):

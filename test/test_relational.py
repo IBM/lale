@@ -117,7 +117,7 @@ class TestExpressions(unittest.TestCase):
 
     def test_expr_3(self):
         try:
-            if it.col == it.col:
+            if it.col == it.col:  # pylint:disable=comparison-with-itself
                 _ = "If it does not throw an exception, then the test is successful."
         except Exception:
             self.fail("Expression 'it.col == it.col' raised an exception unexpectedly!")
@@ -134,7 +134,7 @@ class TestExpressions(unittest.TestCase):
 
     def test_expr_7(self):
         try:
-            if it.col != it.col:
+            if it.col != it.col:  # pylint:disable=comparison-with-itself
                 _ = "If it does not throw an exception, then the test is successful."
         except Exception:
             self.fail("Expression 'it.col != it.col' raised an exception unexpectedly!")
