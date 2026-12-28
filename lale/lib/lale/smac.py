@@ -64,9 +64,7 @@ class _SMACImpl:
         assert (
             ConfigurationSpace is not None
         ), """Your Python environment does not have smac installed. You can install it with
-    pip install smac<=0.10.0
-or with
-    pip install 'lale[full]'"""
+    pip install 'smac<=0.10.0'"""
         self.max_evals = max_evals
         if estimator is None:
             self.estimator = LogisticRegression()

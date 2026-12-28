@@ -30,7 +30,7 @@ jobs:
     - name: Install numpy
       run: pip install -U numpy
     - name: Install dependencies
-      run: pip install .[full,test,dev]
+      run: pip install ".[full,test,dev]"
     - name: pip list packages
       run: pip list
     - name: show pip dependencies
@@ -83,7 +83,7 @@ jobs:
     - name: Install numpy
       run: pip install -U numpy
     - name: Install dependencies
-      run: pip install .[full,test,dev]
+      run: pip install ".[full,test,dev]"
     - name: pip list packages
       run: pip list
     - name: show pip dependencies
@@ -193,7 +193,7 @@ jobs:
       if: ${{ matrix.test-case != 'test/test_snapml.py' }}
       run: pip install -U numpy
     - name: Install dependencies
-      run: pip install ${{matrix.setup-target}}
+      run: pip install "${{matrix.setup-target}}"
     # - name: Install deps for test_relational_sklearn
     #   if: ${{ matrix.test-case == 'test/test_relational_sklearn.py' }}
     #   run: pip install 'scikit-learn>=1.0'
@@ -290,7 +290,7 @@ jobs:
       if: ${{ matrix.test-case != 'test/test_snapml.py' }}
       run: pip install -U numpy
     - name: Install dependencies
-      run: pip install ${{matrix.setup-target}}
+      run: pip install "${{matrix.setup-target}}"
     # - name: Install deps for test_relational_sklearn
     #   if: ${{ matrix.test-case == 'test/test_relational_sklearn.py' }}
     #   run: pip install 'scikit-learn>=1.0'
@@ -337,7 +337,7 @@ jobs:
     - name: Install numpy
       run: pip install -U numpy
     - name: Install dependencies
-      run: pip install ${{matrix.setup-target}}
+      run: pip install "${{matrix.setup-target}}"
     - name: Install pytest
       run: pip install pytest
     - name: Install latest scikit-learn, xgboost, and lightgbm
@@ -398,7 +398,7 @@ jobs:
     - name: Install numpy
       run: pip install -U numpy
     - name: Install dependencies
-      run: pip install ${{matrix.setup-target}}
+      run: pip install "${{matrix.setup-target}}"
     - name: pip list packages
       run: pip list
     - name: show pip dependencies
@@ -473,7 +473,7 @@ jobs:
     - name: Install numpy
       run: pip install -U numpy
     - name: Install dependencies
-      run: pip install ${{matrix.setup-target}}
+      run: pip install "${{matrix.setup-target}}"
     - name: pip list packages
       run: pip list
     - name: show pip dependencies
@@ -510,7 +510,7 @@ jobs:
     - name: Install pytest
       run: pip install pytest
     - name: Install dependencies
-      run: pip install ${{matrix.setup-target}}
+      run: pip install "${{matrix.setup-target}}"
     - name: pip list packages
       run: pip list
     - name: show pip dependencies
