@@ -15,13 +15,13 @@ repos:
       - id: debug-statements
   # Clean up imports in Python using isort
   - repo: https://github.com/pycqa/isort
-    rev: 9.0.0a3
+    rev: 10.0.0b4
     hooks:
       - id: isort
         args: [--filter-files]
   # Format the python code with black
   - repo: https://github.com/psf/black
-    rev: 26.5.1
+    rev: 26.12.0
     hooks:
       - id: black
         args: [--target-version, py312]
@@ -32,7 +32,7 @@ repos:
       - id: yamllint
   # Lint the python code with flake
   - repo: https://github.com/PyCQA/flake8
-    rev: 7.3.0
+    rev: 7.5.0
     hooks:
       - id: flake8
   # run the bandit security linter
@@ -48,7 +48,7 @@ repos:
         entry: pylint
         language: python
         types: [python]
-        additional_dependencies: ['pylint==4.0.6']
+        additional_dependencies: ['pylint==4.2.1']
         args:
           [
             "-rn", # Only display messages
@@ -57,7 +57,7 @@ repos:
           ]
   # Type check the Python code with MyPy
   - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: 'v2.1.0'
+    rev: 'v2.5.0'
     hooks:
       - id: mypy
   - repo: local
@@ -68,4 +68,4 @@ repos:
         language: node
         pass_filenames: false
         types: [python]
-        additional_dependencies: ['pyright@1.1.410']
+        additional_dependencies: ['pyright@1.1.414']
