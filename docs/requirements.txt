@@ -6,12 +6,11 @@ graphviz
 hyperopt
 jsonschema
 jsonsubschema
-scikit-learn>=1.0.0,<1.7.0
+scikit-learn>=1.0.0,<1.11.0
 scipy
 pandas
 decorator
 h5py
-astunparse
 typing-extensions
 # subset of setup.py -> extras_require -> full
 # mystic
