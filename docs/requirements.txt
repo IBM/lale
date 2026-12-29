@@ -3,9 +3,9 @@ numpy
 # aif360>=0.5.0
 black>=22.1.0
 graphviz
-hyperopt
-jsonschema
-jsonsubschema
+hyperopt>=0.2,<0.4
+jsonschema<=5
+jsonsubschema>=0.0.6
 scikit-learn>=1.0.0,<1.11.0
 scipy
 pandas
@@ -14,7 +14,7 @@ h5py
 typing-extensions
 # subset of setup.py -> extras_require -> full
 # mystic
-xgboost
+xgboost<3.6.0
 lightgbm<4.8.0
 liac-arff>=2.4.0
 imbalanced-learn
