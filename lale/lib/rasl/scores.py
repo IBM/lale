@@ -15,6 +15,7 @@
 from typing import Any, Protocol, Tuple, TypeVar
 
 import numpy as np
+import pandas as pd
 from scipy import special
 
 from lale.expressions import count as agg_count
@@ -138,6 +139,8 @@ def _f_oneway_lift(X, y) -> FOnewayData:
     monoid: FOnewayData
         The inermediate data that can be combine for incremental computation.
     """
+    if isinstance(y, np.ndarray) and y.ndim == 1:
+        y = pd.Series(y)
     if get_columns(y)[0] is None:
         if _is_pandas_series(y):
             y = y.rename(_gen_name("target", get_columns(X)))

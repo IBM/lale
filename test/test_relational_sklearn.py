@@ -429,6 +429,18 @@ class TestSelectKBest(unittest.TestCase):
             )
 
 
+class TestSelectKBestNumpyTarget(unittest.TestCase):
+    def test_fit_numpy_target(self):
+        X = pd.DataFrame({"w": [1.0, 2.0, 3.0, 4.0], "z": [1.0, 1.0, 2.0, 2.0]})
+        y = np.array([0, 0, 1, 1])
+        sk_trained = SkSelectKBest(k=1).fit(X, y)
+        rasl_trained = RaslSelectKBest(k=1).fit(X, y)
+        self.assertEqual(
+            list(sk_trained.get_feature_names_out()),
+            list(rasl_trained.transform(X).columns),
+        )
+
+
 def _check_trained_ordinal_encoder(test, op1, op2, msg):
     if hasattr(op1, "feature_names_in_"):
         test.assertEqual(list(op1.feature_names_in_), list(op2.feature_names_in_), msg)
