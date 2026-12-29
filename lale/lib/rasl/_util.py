@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import numpy as np
 import pandas as pd
 
 from lale.helpers import _is_pandas_df, _is_spark_df
@@ -39,3 +40,27 @@ def get_obj_cols(df):
     else:
         assert False
     return obj_cols
+
+
+def _is_missing_value(value) -> bool:
+    try:
+        return bool(pd.isna(value))
+    except (TypeError, ValueError):
+        return False
+
+
+def sorted_categories(values) -> np.ndarray:
+    """Sort category values the way scikit-learn does: ascending, with any
+    missing value last, and without duplicates."""
+    unique = []
+    seen = set()
+    has_missing = False
+    for value in values:
+        if _is_missing_value(value):
+            has_missing = True
+        elif value not in seen:
+            seen.add(value)
+            unique.append(value)
+    if has_missing:
+        return np.append(np.sort(np.array(unique, dtype=object)), np.nan)
+    return np.sort(np.array(unique, dtype=object))
