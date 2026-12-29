@@ -20,10 +20,11 @@ import numpy as np
 import lale.docstrings
 import lale.helpers
 import lale.operators
-from lale.expressions import collect_set, it, replace
+from lale.expressions import collect_set, isnull, it, ite, replace
 from lale.lib.dataframe import count, get_columns
 from lale.lib.sklearn import ordinal_encoder
 
+from ._util import _is_missing_value, sorted_categories
 from .aggregate import Aggregate
 from .map import Map
 from .monoid import Monoid, MonoidableOperator
@@ -40,9 +41,7 @@ class _OrdinalEncoderMonoid(Monoid):
         assert list(self.feature_names_in_) == list(other.feature_names_in_)
         assert len(self.categories_) == len(other.categories_)
         combined_categories = [
-            np.sort(
-                np.unique(np.concatenate([self.categories_[i], other.categories_[i]]))
-            )
+            sorted_categories(list(self.categories_[i]) + list(other.categories_[i]))
             for i in range(len(self.categories_))
         ]
         return _OrdinalEncoderMonoid(
@@ -104,23 +103,24 @@ class _OrdinalEncoderImpl(MonoidableOperator[_OrdinalEncoderMonoid]):
                 return str(v)
             return v
 
-        result = Map(
-            columns={
-                col_name: replace(
-                    it[col_name],
-                    {
-                        simplify_val(cat_value): simplify_val(cat_idx)
-                        for cat_idx, cat_value in enumerate(
-                            self._monoid.categories_[col_idx]
-                        )
-                    },
-                    handle_unknown="use_encoded_value",
-                    unknown_value=self._hyperparams["unknown_value"],
-                )
-                for col_idx, col_name in enumerate(self._monoid.feature_names_in_)
-            }
-        )
-        return result
+        columns = {}
+        for col_idx, col_name in enumerate(self._monoid.feature_names_in_):
+            categories = self._monoid.categories_[col_idx]
+            encoded = replace(
+                it[col_name],
+                {
+                    simplify_val(cat_value): simplify_val(cat_idx)
+                    for cat_idx, cat_value in enumerate(categories)
+                    if not _is_missing_value(cat_value)
+                },
+                handle_unknown="use_encoded_value",
+                unknown_value=self._hyperparams["unknown_value"],
+            )
+            if any(_is_missing_value(cat_value) for cat_value in categories):
+                # scikit-learn encodes a missing value as nan, not as a category code.
+                encoded = ite(isnull(it[col_name]), np.nan, encoded)
+            columns[col_name] = encoded
+        return Map(columns=columns)
 
     def to_monoid(self, batch: Tuple[Any, Any]):
         hyperparams = self._hyperparams
@@ -134,7 +134,9 @@ class _OrdinalEncoderImpl(MonoidableOperator[_OrdinalEncoderMonoid]):
             agg_data = agg_op.transform(X)
             if lale.helpers._is_spark_df(agg_data):
                 agg_data = agg_data.toPandas()
-            categories_ = [np.sort(agg_data.loc[0, c]) for c in feature_names_in_]
+            categories_ = [
+                sorted_categories(agg_data.loc[0, c]) for c in feature_names_in_
+            ]
         else:
             categories_ = hyperparams["categories"]
         return _OrdinalEncoderMonoid(

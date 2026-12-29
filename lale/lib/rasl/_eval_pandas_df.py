@@ -181,6 +181,16 @@ def replace(df: Any, call: ast.Call):
     return new_column
 
 
+def isnull(df: Any, call: ast.Call):
+    column = _eval_ast_expr_pandas_df(df, call.args[0])  # type: ignore
+    return column.isnull()
+
+
+def isnan(df: Any, call: ast.Call):
+    column = _eval_ast_expr_pandas_df(df, call.args[0])  # type: ignore
+    return column.apply(lambda v: isinstance(v, float) and np.isnan(v))
+
+
 def identity(df: Any, call: ast.Call):
     return _eval_ast_expr_pandas_df(df, call.args[0])  # type: ignore
 
