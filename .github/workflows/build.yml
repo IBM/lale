@@ -20,9 +20,9 @@ jobs:
         python-version: ['3.11', '3.12', '3.13', '3.14', '3.15']
 
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
         cache: 'pip'
         cache-dependency-path: pyproject.toml
@@ -45,9 +45,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: [static]
     steps:
-    - uses: actions/checkout@v6
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v6
+    - uses: actions/checkout@v7
+    - name: Set up Python
+      uses: actions/setup-python@v7
       with:
         python-version: '3.14'
         cache: 'pip'
@@ -73,9 +73,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v6
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v6
+    - uses: actions/checkout@v7
+    - name: Set up Python
+      uses: actions/setup-python@v7
       with:
         python-version: '3.11'
         cache: 'pip'
@@ -91,7 +91,7 @@ jobs:
         pip install pipdeptree
         pipdeptree -fl
     - name: Cache test data restore
-      uses: actions/cache/restore@v5
+      uses: actions/cache/restore@v6
       with:
         path: ${{ env.DOWNLOAD_CACHE_DIR }}
         key: ${{ runner.os }}-dcache-new3-${{ env.DOWNLOAD_CACHE_DIR }}-${{ hashFiles('lale/datasets/prefetch.py') }}
@@ -101,7 +101,7 @@ jobs:
     - name: Download the test data
       run: python lale/datasets/prefetch.py
     - name: Cache test data save
-      uses: actions/cache/save@v5
+      uses: actions/cache/save@v6
       with:
         path: ${{ env.DOWNLOAD_CACHE_DIR }}
         key: ${{ runner.os }}-dcache-new3-${{ env.DOWNLOAD_CACHE_DIR }}-${{ hashFiles('lale/datasets/prefetch.py') }}
@@ -169,9 +169,9 @@ jobs:
         #   setup-target: '.[full,test]'
 
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
         cache: 'pip'
@@ -179,7 +179,7 @@ jobs:
     - name: Install system packages
       run: sudo apt-get install graphviz swig
     - name: Cache test data restore
-      uses: actions/cache/restore@v5
+      uses: actions/cache/restore@v6
       with:
         path: ${{ env.DOWNLOAD_CACHE_DIR }}
         key: ${{ runner.os }}-dcache-new3-${{ env.DOWNLOAD_CACHE_DIR }}-${{ hashFiles('lale/datasets/prefetch.py') }}
@@ -262,9 +262,9 @@ jobs:
           setup-target: '.[full,test]'
 
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
         cache: 'pip'
@@ -272,7 +272,7 @@ jobs:
     - name: Install system packages
       run: sudo apt-get install graphviz swig
     - name: Cache test data restore
-      uses: actions/cache/restore@v5
+      uses: actions/cache/restore@v6
       with:
         path: ${{ env.DOWNLOAD_CACHE_DIR }}
         key: ${{ runner.os }}-dcache-new3-${{ env.DOWNLOAD_CACHE_DIR }}-${{ hashFiles('lale/datasets/prefetch.py') }}
@@ -309,9 +309,9 @@ jobs:
         python-version: ['3.11', '3.12', '3.13', '3.14', '3.15']
         setup-target: ['.']
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
         cache: 'pip'
@@ -319,7 +319,7 @@ jobs:
     - name: Install system packages
       run: sudo apt-get install graphviz swig
     - name: Cache test data restore
-      uses: actions/cache/restore@v5
+      uses: actions/cache/restore@v6
       with:
         path: ${{ env.DOWNLOAD_CACHE_DIR }}
         key: ${{ runner.os }}-dcache-new3-${{ env.DOWNLOAD_CACHE_DIR }}-${{ hashFiles('lale/datasets/prefetch.py') }}
@@ -370,15 +370,15 @@ jobs:
           test-case: 'test/test_notebooks.py'
           nbexcludes: '08_newops.ipynb'
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
         cache: 'pip'
         cache-dependency-path: pyproject.toml
     - name: Cache test data restore
-      uses: actions/cache/restore@v5
+      uses: actions/cache/restore@v6
       with:
         path: ${{ env.DOWNLOAD_CACHE_DIR }}
         key: ${{ runner.os }}-dcache-new3-${{ env.DOWNLOAD_CACHE_DIR }}-${{ hashFiles('lale/datasets/prefetch.py') }}
@@ -445,15 +445,15 @@ jobs:
           test-case: 'test/test_notebooks.py'
           nbexcludes: '08_newops.ipynb'
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
         cache: 'pip'
         cache-dependency-path: pyproject.toml
     - name: Cache test data restore
-      uses: actions/cache/restore@v5
+      uses: actions/cache/restore@v6
       with:
         path: ${{ env.DOWNLOAD_CACHE_DIR }}
         key: ${{ runner.os }}-dcache-new3-${{ env.DOWNLOAD_CACHE_DIR }}-${{ hashFiles('lale/datasets/prefetch.py') }}
@@ -492,9 +492,9 @@ jobs:
         python-version: ['3.11']
         setup-target: ['.[fairness]']
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
     - name: Install system packages
@@ -510,7 +510,7 @@ jobs:
         pip install pipdeptree
         pipdeptree -fl
     - name: Cache test data restore
-      uses: actions/cache/restore@v5
+      uses: actions/cache/restore@v6
       with:
         path: ${{ env.DOWNLOAD_CACHE_DIR }}
         key: ${{ runner.os }}-dcache-new3-${{ env.DOWNLOAD_CACHE_DIR }}-${{ hashFiles('lale/datasets/prefetch.py') }}
@@ -532,9 +532,9 @@ jobs:
     permissions:
       id-token: write  # required for PyPI trusted publishing
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - name: Set up Python
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
         python-version: '3.11'
     - name: Install dependencies
