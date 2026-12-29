@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from typing import Any, Protocol, Tuple, TypeVar
+from typing import Any, Protocol, Tuple, TypeVar, cast
 
 import numpy as np
 import pandas as pd
@@ -143,7 +143,7 @@ def _f_oneway_lift(X, y) -> FOnewayData:
         y = pd.Series(y)
     if get_columns(y)[0] is None:
         if _is_pandas_series(y):
-            y = y.rename(_gen_name("target", get_columns(X)))
+            y = cast(pd.Series, y).rename(_gen_name("target", get_columns(X)))
     Xy = ConcatFeatures().transform([X, y])
     X_by_y = GroupBy(by=[it[get_columns(y)[0]]]).transform(Xy)
 
