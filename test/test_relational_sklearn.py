@@ -663,6 +663,25 @@ class TestOneHotEncoder(unittest.TestCase):
             self.assertEqual(sk_predicted.tolist(), rasl_predicted.tolist(), tgt)
 
 
+class TestOrdinalEncoderMissingValue(unittest.TestCase):
+    def test_fit_transform_missing_value(self):
+        X = pd.DataFrame({"colour": ["red", None, "blue", "red"]})
+        hyperparams = {"handle_unknown": "use_encoded_value", "unknown_value": -1}
+        sk_trained = SkOrdinalEncoder(**hyperparams).fit(X)
+        rasl_trained = RaslOrdinalEncoder(**hyperparams).fit(X)
+        np.testing.assert_array_equal(
+            sk_trained.transform(X), rasl_trained.transform(X).to_numpy()
+        )
+
+    def test_partial_fit_missing_value(self):
+        X = pd.DataFrame({"colour": ["red", None, "blue", "red"]})
+        hyperparams = {"handle_unknown": "use_encoded_value", "unknown_value": -1}
+        rasl_trained = RaslOrdinalEncoder(**hyperparams).fit(X[0:2]).partial_fit(X[2:4])
+        self.assertEqual(["blue", "red"], list(rasl_trained.impl.categories_[0][0:2]))
+        self.assertTrue(np.isnan(rasl_trained.impl.categories_[0][2]))
+        self.assertTrue(np.isnan(rasl_trained.transform(X)["colour"].iloc[1]))
+
+
 class TestOneHotEncoderMissingValue(unittest.TestCase):
     def _sk_encoder(self):
         if version.parse(sklearn.__version__) >= version.parse("1.2"):
