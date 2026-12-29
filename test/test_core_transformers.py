@@ -35,9 +35,9 @@ from lale.lib.sklearn import (
     LogisticRegression,
     MissingIndicator,
     Nystroem,
-    TfidfVectorizer,
 )
 from lale.lib.sklearn import TargetEncoder as SkTargetEncoder
+from lale.lib.sklearn import TfidfVectorizer
 from lale.operators import sklearn_version
 
 

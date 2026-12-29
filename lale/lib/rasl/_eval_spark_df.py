@@ -19,10 +19,12 @@ from lale.helpers import _ast_func_id
 
 try:
     # noqa in the imports here because those get used dynamically and flake fails.
-    from pyspark.sql.functions import col, isnan, isnull, lit, to_timestamp
+    from pyspark.sql.functions import col
     from pyspark.sql.functions import hour as spark_hour
+    from pyspark.sql.functions import isnan, isnull, lit
     from pyspark.sql.functions import minute as spark_minute
     from pyspark.sql.functions import month as spark_month
+    from pyspark.sql.functions import to_timestamp
     from pyspark.sql.types import LongType
 
     from pyspark.sql.functions import (  # noqa; isort: skip

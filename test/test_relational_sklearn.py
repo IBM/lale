@@ -67,31 +67,27 @@ from lale.lib.rasl import (
     BatchedBaggingClassifier,
     ConcatFeatures,
     Convert,
-    Map,
-    PrioBatch,
-    PrioStep,
-    Project,
-    Scan,
-    categorical,
-    csv_data_loader,
-    fit_with_batches,
-    mockup_data_loader,
-    openml_data_loader,
 )
 from lale.lib.rasl import HashingEncoder as RaslHashingEncoder
+from lale.lib.rasl import Map
 from lale.lib.rasl import MinMaxScaler as RaslMinMaxScaler
 from lale.lib.rasl import OneHotEncoder as RaslOneHotEncoder
 from lale.lib.rasl import OrdinalEncoder as RaslOrdinalEncoder
+from lale.lib.rasl import PrioBatch, PrioStep, Project, Scan
 from lale.lib.rasl import SelectKBest as RaslSelectKBest
 from lale.lib.rasl import SimpleImputer as RaslSimpleImputer
 from lale.lib.rasl import StandardScaler as RaslStandardScaler
 from lale.lib.rasl import TargetEncoder as RaslTargetEncoder
 from lale.lib.rasl import accuracy_score as rasl_accuracy_score
 from lale.lib.rasl import balanced_accuracy_score as rasl_balanced_accuracy_score
+from lale.lib.rasl import categorical
 from lale.lib.rasl import cross_val_score as rasl_cross_val_score
 from lale.lib.rasl import cross_validate as rasl_cross_validate
+from lale.lib.rasl import csv_data_loader
 from lale.lib.rasl import f1_score as rasl_f1_score
+from lale.lib.rasl import fit_with_batches
 from lale.lib.rasl import get_scorer as rasl_get_scorer
+from lale.lib.rasl import mockup_data_loader, openml_data_loader
 from lale.lib.rasl import r2_score as rasl_r2_score
 from lale.lib.rasl.standard_scaler import scale as rasl_scale
 from lale.lib.sklearn import (

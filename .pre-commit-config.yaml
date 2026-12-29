@@ -15,7 +15,7 @@ repos:
       - id: debug-statements
   # Clean up imports in Python using isort
   - repo: https://github.com/pycqa/isort
-    rev: 10.0.0b4
+    rev: 9.0.2
     hooks:
       - id: isort
         args: [--filter-files]
