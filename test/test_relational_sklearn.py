@@ -667,6 +667,34 @@ class TestOneHotEncoder(unittest.TestCase):
             self.assertEqual(sk_predicted.tolist(), rasl_predicted.tolist(), tgt)
 
 
+class TestOneHotEncoderMissingValue(unittest.TestCase):
+    def _sk_encoder(self):
+        if version.parse(sklearn.__version__) >= version.parse("1.2"):
+            return SkOneHotEncoder(handle_unknown="ignore", sparse_output=False)
+        return SkOneHotEncoder(handle_unknown="ignore", sparse=False)
+
+    def test_fit_transform_missing_value(self):
+        X = pd.DataFrame({"colour": ["red", None, "blue", "red"]})
+        sk_trained = self._sk_encoder().fit(X)
+        rasl_trained = RaslOneHotEncoder().fit(X)
+        rasl_transformed = rasl_trained.transform(X)
+        self.assertEqual(
+            list(sk_trained.get_feature_names_out()), list(rasl_transformed.columns)
+        )
+        np.testing.assert_array_equal(
+            sk_trained.transform(X), rasl_transformed.to_numpy()
+        )
+
+    def test_partial_fit_missing_value(self):
+        X = pd.DataFrame({"colour": ["red", None, "blue", "red"]})
+        rasl_trained = RaslOneHotEncoder().fit(X[0:2]).partial_fit(X[2:4])
+        rasl_transformed = rasl_trained.transform(X)
+        self.assertEqual(
+            ["colour_blue", "colour_red", "colour_nan"],
+            list(rasl_transformed.columns),
+        )
+
+
 def _get_feature_names_out(op):
     """later version of category_encoder's HashingEncoder changed the attribute name"""
     fnames = getattr(op, "feature_names", None)

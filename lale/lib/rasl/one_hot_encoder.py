@@ -15,8 +15,6 @@
 import typing
 from typing import Any, Tuple
 
-import numpy as np
-
 import lale.docstrings
 import lale.helpers
 import lale.operators
@@ -25,6 +23,7 @@ from lale.helpers import _ensure_pandas
 from lale.lib.dataframe import count, get_columns
 from lale.lib.sklearn import one_hot_encoder
 
+from ._util import sorted_categories
 from .aggregate import Aggregate
 from .map import Map
 from .monoid import Monoid, MonoidableOperator
@@ -41,9 +40,7 @@ class _OneHotEncoderMonoid(Monoid):
         assert list(self.feature_names_in_) == list(other.feature_names_in_)
         assert len(self.categories_) == len(other.categories_)
         combined_categories = [
-            np.sort(
-                np.unique(np.concatenate([self.categories_[i], other.categories_[i]]))
-            )
+            sorted_categories(list(self.categories_[i]) + list(other.categories_[i]))
             for i in range(len(self.categories_))
         ]
         return _OneHotEncoderMonoid(
@@ -116,7 +113,7 @@ class _OneHotEncoderImpl(MonoidableOperator[_OneHotEncoderMonoid]):
         agg_op = Aggregate(columns={c: collect_set(it[c]) for c in feature_names_in_})
         agg_data = agg_op.transform(X)
         agg_data = _ensure_pandas(agg_data)
-        categories_ = [np.sort(agg_data.loc[0, c]) for c in feature_names_in_]
+        categories_ = [sorted_categories(agg_data.loc[0, c]) for c in feature_names_in_]
         return _OneHotEncoderMonoid(
             n_samples_seen_=n_samples_seen_,
             feature_names_in_=feature_names_in_,
