@@ -13,6 +13,7 @@
 # limitations under the License.
 
 import inspect
+import json
 import pprint
 import re
 from typing import TYPE_CHECKING
@@ -215,7 +216,8 @@ def _arg_docstring(val):
     elif isinstance(val, dict):
         return {_arg_docstring(k): _arg_docstring(v) for k, v in val.items()}
     else:
-        return f'"{str(val)}"'
+        # produce a valid python string literal (escaping backslashes, quotes, etc.)
+        return json.dumps(str(val))
 
 
 def _paramlist_docstring(hyperparams_schema) -> str:
